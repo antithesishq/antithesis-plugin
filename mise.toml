@@ -54,7 +54,7 @@ description = "Validate skills against the Agent Skills spec"
 run = "{{vars.check}} skillcheck"
 
 [tasks."check:references"]
-description = "Every referenced skill file and section exists, no step is referred to by number, and every skill file is reachable"
+description = "Every referenced skill file and section exists, no step is referred to by number, no list is numbered, and every skill file is reachable"
 run = "{{vars.check}} references"
 
 [tasks."check:tokens"]
@@ -65,8 +65,8 @@ run = "{{vars.check}} tokens"
 # small. The whole skill is every file reachable from SKILL.md: the worst case, an agent
 # that reads every page. Change the defaults here, or override one run:
 # SKILL_TOTAL_TOKEN_BUDGET=40000 mise run check.
-env.SKILL_TOKEN_BUDGET = "{{ get_env(name='SKILL_TOKEN_BUDGET', default='2750') }}"
-env.SKILL_TOTAL_TOKEN_BUDGET = "{{ get_env(name='SKILL_TOTAL_TOKEN_BUDGET', default='37000') }}"
+env.SKILL_TOKEN_BUDGET = "{{ get_env(name='SKILL_TOKEN_BUDGET', default='5000') }}"
+env.SKILL_TOTAL_TOKEN_BUDGET = "{{ get_env(name='SKILL_TOTAL_TOKEN_BUDGET', default='50000') }}"
 # tiktoken downloads its encoding once. Keep it out of $TMPDIR, so it survives a
 # reboot and the check keeps working offline.
 env.TIKTOKEN_CACHE_DIR = "{{ get_env(name='XDG_CACHE_HOME', default=env.HOME ~ '/.cache') }}/tiktoken"

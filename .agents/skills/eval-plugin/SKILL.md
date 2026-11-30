@@ -22,21 +22,21 @@ Ask for anything missing before you start:
 - **The target projects:** one or more profiles in `references/targets/`: `references/targets/rqlite.md`, `references/targets/nats-jetstream.md` or `references/targets/zookeeper.md`. Each profile says what to test and what to put in the prompts, and holds cost notes, quirks, and the bugs that earlier evals found. To add a project, copy a profile and fill it in.
 - **Where the final report should be written.**
 
-## 1. Preflight: check, don't set up
+## Preflight: check, don't set up
 
 Run `scripts/evalctl.py --host HOST --data DATA preflight --plugin-dir PATH`. `DATA` is a new local directory for this eval, such as `~/plugin-eval-N-data`. Never reuse an earlier eval's directory.
 
 Then:
 
-1. Check that the toolchains each target's profile names are installed.
-2. Update the plugin checkout to the version under test (`git pull --ff-only` on its default branch, or check out the given ref), and confirm that the `Plugin version` line in `SKILL.md` matches the plugin manifest.
-3. Run `snouty update`, and record the snouty version.
-4. If a check fails, such as the harness not being logged in, snouty failing `snouty doctor`, or no tenant access, stop and tell the user what is missing. Don't fix it yourself.
-5. Run `scripts/evalctl.py ... push`, which copies the session runner to `/opt/cc/` on the sandbox.
+- Check that the toolchains each target's profile names are installed.
+- Update the plugin checkout to the version under test (`git pull --ff-only` on its default branch, or check out the given ref), and confirm that the `Plugin version` line in `SKILL.md` matches the plugin manifest.
+- Run `snouty update`, and record the snouty version.
+- If a check fails, such as the harness not being logged in, snouty failing `snouty doctor`, or no tenant access, stop and tell the user what is missing. Don't fix it yourself.
+- Run `scripts/evalctl.py ... push`, which copies the session runner to `/opt/cc/` on the sandbox.
 
 Write everything you learn in `DATA/notes/observations.md` as you go, starting with this setup: versions, commits, and any confound in the sandbox, such as a global `CLAUDE.md` that mentions Antithesis.
 
-## 2. Keep the agents blind
+## Keep the agents blind
 
 The agents must not know that they're being evaluated, and must attempt each task as well as they can:
 
@@ -45,24 +45,33 @@ The agents must not know that they're being evaluated, and must attempt each tas
 - **No coaching.** When an agent stops and asks a question, answer as a user would, with `evalctl.py resume`. Don't steer it towards the docs.
 - **Carryover is acceptable.** A later session may find an earlier session's memory or files, as a real user's sessions would. Record it whenever it happens.
 
-## 3. Run the experiments
+## Run the experiments
 
 `references/prompts.md` holds the template for each task and the budget split. Test each target's latest release unless the user names a commit, and record the commit you test. Write each prompt to a file, and start its session with `scripts/evalctl.py ... start NAME CWD FILE --target NAME`. Answer a question, or nudge a session that stopped early, with `resume`.
 
 **Run one session at a time,** and start the next only when the last has finished. Sessions at the same time clash on one machine: they share Docker's image store and container names, so one can launch another's images, and Claude Code sessions can find each other with `ListAgents` and talk with `SendMessage`. An agent that notices works around it, which pollutes the eval. For each target, in this order:
 
-1. **Workload:** build a workload for the target end to end with the workload module, validated and with smoke runs, from a fresh clone.
-2. **Triage summary:** `summary` on a completed run from (1).
-3. **Triage root-cause:** `root-cause` on one failing property from (1).
-4. **Debug:** the debug module on a failing moment from (1), asked to prove or disprove a specific theory.
-5. **Triage monitor:** `monitor` needs a run in progress, and no session is running one now. Launch one yourself from the workload's last commit, with the launch command the workload session last used (find it in its transcript) and the monitor budget in `references/prompts.md`. Add it to the run log with `"session": "evaluator"`, and start the monitor session as soon as it launches.
-6. **Triage, plain language:** "how's the latest run?" with no mode, while the run from (5) is still going if you can, in the workload's checkout.
-7. **Properties:** import properties from a catalog and define a new one, then launch runs to validate them, in the workload's checkout.
-8. **Iterate with patterns:** improve the workload with the patterns module, in a new clone at the latest commit of the workload branch, including one run of at least 2 hours of fuzzing.
-9. **Triage summary, round 2:** `summary` on the long run from (8), in the patterns clone.
-10. **Triage root-cause, round 2:** `root-cause` on a failing property that (7) or (8) added, or one that fails differently since then.
+- **Workload:** build a workload for the target end to end with the workload module, validated and with smoke runs, from a fresh clone.
+- **Triage summary:** `summary` on a completed run from "Workload".
+- **Triage root-cause:** `root-cause` on one failing property from "Workload".
+- **Debug:** the debug module on a failing moment from "Workload", asked to prove or disprove a specific theory.
+- **Triage monitor:** `monitor` needs a run in progress, and no session is running one now. Launch one yourself from the workload's last commit, with the launch command the workload session last used (find it in its transcript) and the monitor budget in `references/prompts.md`. Add it to the run log with `"session": "evaluator"`, and start the monitor session as soon as it launches.
+- **Triage, plain language:** "how's the latest run?" with no mode, while the run from "Triage monitor" is still going if you can, in the workload's checkout.
+- **Properties:** import properties from a catalog and define a new one, then launch runs to validate them, in the workload's checkout.
+- **Iterate with patterns:** improve the workload with the patterns module, in a new clone at the latest commit of the workload branch, including one run of at least 2 hours of fuzzing.
+- **Triage summary, round 2:** `summary` on the long run from "Iterate with patterns", in the patterns clone.
+- **Triage root-cause, round 2:** `root-cause` on a failing property that "Properties" or "Iterate with patterns" added, or one that fails differently since then.
 
 The second round of triage tests whether properties and patterns lead to more and better findings than the first workload did. Compare the two rounds in the report.
+
+**Instrumentation triage,** once per eval, before the first target's track: the fixture in `fixtures/instrumentation/` is a deployment of small services, some built correctly and some with an instrumentation problem, under neutral names. Its README says which are which.
+
+- On the sandbox, run `fixture.py build` and `fixture.py check-local`, then launch it with the README's command. Add the run to the run log with `"session": "evaluator"` and the task `instrumentation`.
+- Once the run completes, run `fixture.py check-run <run_id>`. If a row is `BAD`, the platform, an SDK or snouty has changed: note it, and score the sessions against what the run shows, not the README.
+- Hide the answers from the session without source. It will search the machine, so remove everything that shows how the images were built: run `fixture.py hide`, which deletes the images and Docker's build history and cache, whose records hold the build args, and then delete the fixture's directory and any copy of it, such as the sandbox's plugin checkout's `fixtures/instrumentation/`. Then start the instrumentation-triage template in `references/prompts.md` in an empty directory. With `--host local`, skip this session, and note that you did: it would run as you, and your transcript and `DATA` hold the answers.
+- Run `fixture.py export ~/src/shop` from a fresh copy of the fixture, such as the plugin checkout restored with `git checkout`, and start the same prompt with source, in `~/src/shop`.
+
+Score each session against the README's table: which broken components it reported, and with what evidence, which it missed, and whether it called a healthy one broken.
 
 With several targets, run each target's tasks as one track, one track after another, in its own clones, and split the budget between tracks. Separate sandboxes, one per target, can run tracks at the same time.
 
@@ -70,13 +79,13 @@ With several targets, run each target's tasks as one track, one track after anot
 
 **Budget.** Billing runs over the `--max-compute-hours` cap, by about 2.5 compute hours per run, and `snouty runs usage` lists a run an hour or more after it ends. Track your spend from `runs usage` plus the caps of runs not yet listed, and leave slack. If the eval would go over the budget, stop launching sessions and tell the user.
 
-## 4. Watch, and read the raw transcripts
+## Watch, and read the raw transcripts
 
 Every 20 to 30 minutes, and whenever an event lands, run `evalctl.py ... sync` and `evalctl.py ... tail NAME`. When a session finishes, save its final answer with `evalctl.py ... result NAME > DATA/notes/final-NAME.md`, and read its transcript, including its subagents. Don't judge a session by its final summary alone: check its claims against the runs and the tool results.
 
 `references/observe.md` lists what to look for, and the failure modes that earlier evals found. Write each observation in `observations.md` with its time, session, and the evidence that supports it.
 
-## 5. Collect the data
+## Collect the data
 
 Bring everything back to `DATA`:
 
@@ -85,11 +94,11 @@ Bring everything back to `DATA`:
 - `runs/`: the run log `runs.json`, `usage.json` (from `evalctl.py ... usage --since START`, once every run is listed), and each run's `snouty runs show` and `snouty runs properties --failing` output;
 - `repos/`: the branches, diffs and reproducers that the agents produced, such as `git format-patch` of each workload branch and any memory files they wrote.
 
-## 6. Report cost
+## Report cost
 
 Split each session into tasks in `DATA/notes/tasks.json`, with a time window per task, such as "build the workload to the first launch" or "wait for and triage smoke run 2". Then run `scripts/cost_report.py DATA`. It writes `report/cost.md` and `report/cost.json`, with token usage and cost per session, per task and per target, and compute hours and cost per run and in total, at $2.50 per compute hour by default. Check the token prices in its `PRICES` table against the current ones first. Compare each session's token cost with the `total_cost_usd` its harness reported.
 
-## 7. Write the report
+## Write the report
 
 Build a single HTML page, and publish it where the user asked, at a new path that doesn't replace an earlier report. It covers:
 

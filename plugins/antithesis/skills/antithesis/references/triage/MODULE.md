@@ -32,18 +32,18 @@ If the run is `in_progress`, don't wait for it to finish. Follow `snouty runs st
 
 If a `completed` or `cancelled` run has no properties, it has no results to triage. Report that and stop.
 
-Also check the instrumentation properties, and include their status in your report. Read `references/triage/instrumentation.md` to find and interpret them.
+Also check the run's instrumentation, with `snouty runs modules` and the instrumentation properties, and include its status in your report. Read `references/triage/instrumentation.md` to find and interpret them.
 
 ## Investigate a failing property
 
 Whoever downloads a log reads `references/triage/logs.md` first. In `monitor` and `summary` modes, the subagents download the logs for failing properties: tell each one to read it, and don't read it yourself unless you download a log too, as for an incomplete run. Then:
 
-1. Pick the first failing example and find its moment. If the counterexample has no `moment` (properties that report a value, see `references/triage/properties.md`), the counterexample value is the evidence; skip to "Cross-reference the evidence".
-2. Download the log for that moment and analyze it locally.
-3. Run commands at the failing moment, even if the run has ended. Read `references/debug/MODULE.md` for which run to use.
-4. If you aren't sure what caused the failure, find more moments for the same property with `snouty runs search -n 999` and compare them. Passing examples are useful for finding what differs between success and failure.
-5. **Cross-reference the evidence:** check the log and command output against the source code of the system under test and the workload.
-6. Work out the timeline of events that led up to the failure and its root cause.
+- Pick the first failing example and find its moment. If the counterexample has no `moment` (properties that report a value, see `references/triage/properties.md`), the counterexample value is the evidence; skip to "Cross-reference the evidence".
+- Download the log for that moment and analyze it locally.
+- Run commands at the failing moment, even if the run has ended. Read `references/debug/MODULE.md` for which run to use.
+- If you aren't sure what caused the failure, find more moments for the same property with `snouty runs search -n 999` and compare them. Passing examples are useful for finding what differs between success and failure.
+- **Cross-reference the evidence:** check the log and command output against the source code of the system under test and the workload.
+- Work out the timeline of events that led up to the failure and its root cause.
 
 The property status and assertion text alone are not enough. Download and read the logs before concluding on any failure that has moments. If its assertion has details, use them: its author chose those fields to show the system's state at the failure.
 
@@ -51,8 +51,8 @@ The property status and assertion text alone are not enough. Download and read t
 
 An incomplete run can still have property results. Read them as for any run, and triage any failing properties as usual. Then:
 
-1. If `snouty runs show <run_id>` gives a failure moment, download its log (`references/triage/logs.md`). Use its failure reason, if any, as a lead.
-2. Look for errors in `snouty runs build-logs <run_id>`, especially if there is no failure moment.
+- If `snouty runs show <run_id>` gives a failure moment, download its log (`references/triage/logs.md`). Use its failure reason, if any, as a lead.
+- Look for errors in `snouty runs build-logs <run_id>`, especially if there is no failure moment.
 
 ## Report
 
@@ -65,4 +65,4 @@ Check each report against these:
 - Every property status you report came from the properties data or the stream, not inference.
 - Conclusions about failures with moments rest on evidence from the run, with specific log lines, command output, timestamps and property names.
 - The report separates what the run shows from what you interpret.
-- A claim that a binary isn't instrumented follows `references/triage/instrumentation.md` and doesn't rest only on the deduplicated examples of `Software was instrumented`.
+- A claim that a component is or isn't instrumented follows `references/triage/instrumentation.md`, checking that component's own module, not only that `Software was instrumented` passes.

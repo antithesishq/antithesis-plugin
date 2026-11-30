@@ -4,7 +4,7 @@ With retroactive logging, the system logs at a verbose level, such as trace, and
 
 The launch sets the filter, and whoever debugs the run must know to ask for the filtered lines.
 
-## 1. Pick the lines to filter
+## Pick the lines to filter
 
 Turn on verbose logging through the system's own configuration. Then write the filter, an RE2 pattern:
 
@@ -13,11 +13,11 @@ Turn on verbose logging through the system's own configuration. Then write the f
 
 Check the pattern against the system's real lines from the local loop (`references/workload/local-loop.md`). It must leave the lines that triage reads in `snouty runs logs`: the driver's output, and the system's normal-level lines, such as warnings and errors. Filtered lines are absent from it and from `snouty runs search`.
 
-## 2. Launch with the filter
+## Launch with the filter
 
 Pass the filter flag in the workload's launch script (`references/workload/layout.md`), on every launch. `snouty runs show --json` carries the run's launch parameters, so whoever debugs the run can see the filter there. Say in `antithesis/README.md` which lines the filter drops.
 
-## 3. Recover the lines
+## Recover the lines
 
 Execute a command at a moment with `--events --include-filtered-logs` (`references/debug/MODULE.md`). The events include the filtered lines logged while the command runs:
 
@@ -31,10 +31,10 @@ The command runs on a new branch from that moment, so it shows what happens next
 
 Retroactive logging also lets you root-cause a hard failure with temporary print statements, even in hot loops, too verbose to log in a normal run:
 
-1. **Add the prints** to the SUT or the workload, around the suspect code, with a marker that the filter matches, such as `DBG`.
-2. **Launch a targeted run** with the filter (`references/triage/root-cause.md`), and wait for the failure.
-3. **Recover the prints** at moments shortly before the failure, as "Recover the lines" says.
-4. **Remove them** once you have the root cause: revert the commit that added them, and drop the filter.
+- **Add the prints** to the SUT or the workload, around the suspect code, with a marker that the filter matches, such as `DBG`.
+- **Launch a targeted run** with the filter (`references/triage/root-cause.md`), and wait for the failure.
+- **Recover the prints** at moments shortly before the failure, as "Recover the lines" says.
+- **Remove them** once you have the root cause: revert the commit that added them, and drop the filter.
 
 ## Checking it
 

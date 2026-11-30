@@ -1,27 +1,17 @@
 # Snouty setup guide
 
-## Install snouty
+## Install or update snouty
 
-Install with the installer script (preferred). It installs to `~/.local/bin` and enables `snouty update`:
-
-```bash
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/antithesishq/snouty/releases/latest/download/snouty-installer.sh | sh
-```
-
-Alternatively you can install snouty via `npm` or `cargo`:
-
-```bash
-npm install -g snouty
-npx snouty
-cargo binstall snouty
-cargo install snouty
-```
-
-Source: <https://github.com/antithesishq/snouty>.
+Ask the user to install or update snouty, following `Install snouty` in the snouty README, <https://github.com/antithesishq/snouty#install-snouty>. Wait until they have, then run `snouty doctor` again.
 
 ## Configure snouty
 
-Configure the tenant, registry and credentials with `snouty login`; it is interactive. In a headless environment, use environment variables or a settings file instead (see `snouty launch --help` and `snouty settings --help`).
+If `ANTITHESIS_TENANT` and `ANTITHESIS_API_KEY` are set, such as from a platform's secrets, run `snouty login --tenant "$ANTITHESIS_TENANT"` to configure Snouty.
+
+Otherwise, `snouty login` reads the credential only at an interactive terminal, so don't run `snouty login` yourself or through your harness, such as Claude Code's `!` prefix. Ask the user to run it in their own terminal on this machine, and walk them through it:
+
+- It asks for the tenant, the `<tenant>` in `<tenant>.antithesis.com`.
+- It offers a choice between an API key and **Single sign-on (OAuth)** (if sso is enabled). SSO waits for a browser redirect to `localhost`, so on a headless machine the user should either forward the port or use the API key option.
 
 ## Verify snouty
 

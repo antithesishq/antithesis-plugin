@@ -22,14 +22,14 @@ Keep what the prompt adds, such as the behaviors to focus on, where to report, o
 
 ### Heal a workload
 
-1. Find what changed in the system since the workload last changed, from the version control history of both and any release notes: new, changed and removed APIs, configuration, behaviors and guarantees.
-2. Update the workload to cover the changes, with `references/workload/MODULE.md`.
-3. Re-import changed guarantees, with `references/properties/MODULE.md`.
+- Find what changed in the system since the workload last changed, from the version control history of both and any release notes: new, changed and removed APIs, configuration, behaviors and guarantees.
+- Update the workload to cover the changes, with `references/workload/MODULE.md`.
+- Re-import changed guarantees, with `references/properties/MODULE.md`.
 
 ### Test a system
 
-1. Set up or heal its workload first, as in "Set up a system" or "Heal a workload".
-2. Launch a run, with `references/launch/MODULE.md`.
-3. Triage it live, with `references/triage/MODULE.md` in `monitor` mode, to verify which findings are real.
-4. Root-cause the likely bugs, in the triage module's `root-cause` mode.
-5. Report the findings, with the triage module's `summary` mode once the run ends.
+- Set up or heal its workload first, as in "Set up a system" or "Heal a workload".
+- Launch a run, with `references/launch/MODULE.md`.
+- Triage it live, with `references/triage/MODULE.md` in `monitor` mode, to verify which findings are real.
+- Root-cause the likely bugs, in the triage module's `root-cause` mode.
+- Report the findings, with the triage module's `summary` mode once the run ends.
