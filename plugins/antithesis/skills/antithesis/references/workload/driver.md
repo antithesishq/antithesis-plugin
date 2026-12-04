@@ -71,7 +71,7 @@ Exploration assertions on the rules mark what's worth reaching, such as a read t
 
 **Weight actions toward what's hard to reach,** so options and rare interactions happen many times across timelines.
 
-**Make every invariant always-run, except a quiescent check ("Quiescent checks").** An invariant runs between rounds, while no rules run, and the next round waits for it. An always-run invariant runs after every round, a sampled one after about 1% of rounds.
+**Use sampled invariants for expensive invariants and quiescent checks ("Quiescent checks").** An invariant runs between rounds, while no rules run, and the next round waits for it. An always-run invariant runs after every round, a sampled one after about 1% of rounds.
 
 ## Guiding exploration
 
@@ -90,7 +90,7 @@ Put a rare action in the main group behind a rare draw. A group of its own would
 
 ## Quiescent checks
 
-A quiescent check is a sampled invariant with hegel's pause-faults flag. Hegel pauses faults, through the program `ANTITHESIS_FAULT_CONTROL` names, just before each run of the invariant, and resumes them just after, even when it fails, so the workload goes on and one timeline can run many quiescent checks. The invariant:
+A quiescent check is a sampled invariant with hegel's pause-faults flag. Hegel pauses faults just before each run of the invariant and resumes them just after, even when it fails, so the workload goes on and one timeline can run many quiescent checks. The invariant:
 
 - Waits, up to a deadline, until every node serves requests again. The "Wait until every node is up" step can share this per-node check.
 - Logs that its assertions start, then makes the assertions in "After faults stop" in `references/properties/checks.md`.
