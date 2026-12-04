@@ -7,7 +7,7 @@ Antithesis is a simulation platform for finding bugs that traditional testing mi
 - **Tenant**: An organization's Antithesis instance, at `<tenant>.antithesis.com`.
 - **Launcher**: The kind of Antithesis run to start, such as a test (`basic_test`) or a debugging session.
 - **Run**: A running instance of a launcher, identified by a run ID (for example: `1d0b6331ec02e8268fee157346701f01-64-0`).
-- **Compute hour**: The unit Antithesis bills by: one core running for one hour. A run's compute budget and performance tier set how long it fuzzes.
+- **Compute hour**: The unit Antithesis bills by: one core running for one hour. A run lasts about its `--max-compute-hours` divided by its performance tier's cores: 48 on `standard`, 96 on `fast` and 192 on `turbo`. For example, 48 compute hours on `standard` is an hour.
 - **System under test (SUT)**: The system that is being tested by Antithesis.
 - **Fault**: A disruption Antithesis injects, such as a network partition, a killed or paused container, or a thread pause.
 - **Timeline**: One continuous simulated execution of the system.
