@@ -2,15 +2,15 @@
 
 Read `snouty runs properties --help` first. `snouty runs properties "${RUN_ID}" --detail` lists each property with its example and counterexample counts, and a few of its example and counterexample moments.
 
-The example and counterexample counts represent the total number of times the property was hit and logged. As the official language SDKs only emit the first passing and failing evaluation of each assertion ("Assertion" in `references/antithesis/explainer.md`), these counts are a lower bound on the number of times the corresponding line of code was reached.
+The example and counterexample counts represent the total number of times the property was hit and logged. As the official language SDKs only emit the first passing and failing evaluation of each assertion ("Assertion" in `references/antithesis/explainer.md`) these counts represent the lower bound on the total numbers of time the corresponding line of code was reached.
 
 On an `in_progress` run, the counts are the hits so far and grow as the run goes on. The table's ✓ and ✗ columns and the `Examples` line of `--detail` report the same counts. Moments listed in the output are only a small sample, usually a maximum of one passing and one failing example. To find more moments, use `snouty runs search`.
 
-Not every property has moments. Some of Antithesis's default properties (`snouty docs show /docs/reference/default_properties/`), such as `Hypervisor utilization`, `Customer output volume`, `Fault injector total packets`, `Every instrumented module has symbols`, `Assertions are present in customer code`, `Fuzzing has branches`, `Unique Edges` and `The Test Composer was used`, report a value instead: a scalar or a summary object such as `{session_id, total_output_mb, ...}`. They have no log to download. Report the counterexample value as the evidence.
+Not every property have moments. Some of Antithesis's default properties (`snouty docs show /docs/reference/default_properties/`), such as `Hypervisor utilization`, `Customer output volume`, `Fault injector total packets`, `Every instrumented module has symbols`, `Assertions are present in customer code`, `Fuzzing has branches`, `Unique Edges` and `The Test Composer was used`, report a value instead: a scalar or a summary object such as `{session_id, total_output_mb, ...}`. They have no log to download. Report the counterexample value as the evidence.
 
 ## Pass/fail ratios
 
-Use the counts on the `Examples` line to prioritize, but first discount hits inherited from setup: an assertion first true during setup shows one example however often it passed afterward, so 1 passing against many failing can still be a rare SUT bug. Read a few counterexamples' logs before you call it a setup bug.
+Use the counts on the `Examples` line to prioritize:
 
 - **All failing (0 passing)** — likely a setup or workload bug: the property is violated every time it's hit.
 - **Mostly failing with rare passes** — most likely a setup or workload bug, or the system under test isn't set up for Antithesis. Check the Antithesis documentation.
