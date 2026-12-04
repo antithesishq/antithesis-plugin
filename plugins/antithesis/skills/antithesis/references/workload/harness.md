@@ -45,7 +45,7 @@ Test commands must be executable, which the Dockerfile's `chmod` ensures. `snout
 
 ## Shared volumes
 
-For out-of-band facts ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), mount one volume in the node that writes and in the driver, as "Shared volumes" in `references/workload/orchestration/<orchestration>.md` says.
+Use a shared volume only when containers need to share files, such as for out-of-band facts ("Shared volumes for out-of-band facts" in `references/workload/driver.md`). Mount one volume in the node that writes and in the driver, as "Shared volumes" in `references/workload/orchestration/<orchestration>.md` says.
 
 ## Pick the faults, and exclude the driver
 
@@ -58,7 +58,14 @@ Launch every run of the workload with the launcher in "Launch" in `references/wo
 
 `--fault-tolerance` picks the fault profile (`references/antithesis/faults.md`). `high_availability` kills, stops and partitions nodes. Use `resilient` only for a system that isn't meant to survive losing a node or a partition, such as a single-node system; it pauses containers and degrades the network, but never kills or partitions them.
 
-`--fault-exclusions` is a regex matched against container or pod names, so `^driver$` relies on the driver's name being exactly `driver` ("The driver" in `references/workload/orchestration/<orchestration>.md`). Exclude only the driver.
+`--fault-exclusions` keeps the driver out of faults ("Excluding containers" in `references/antithesis/faults.md`). `^driver$` relies on the driver's name being exactly `driver` ("The driver" in `references/workload/orchestration/<orchestration>.md`).
+
+Antithesis reports no list of excluded containers, so check the regex yourself. Before launching, it must match exactly the containers you mean to exclude: "Launch" in `references/workload/orchestration/<orchestration>.md` lists their names. After a run, `snouty runs properties <run_id> --name "Containers joined" --detail` lists its containers. Count the fault events that name each one; an excluded container must count 0:
+
+```bash
+snouty runs search <run_id> --count 'filter(ev => ev.fault
+  && [ev.fault.affected_nodes, ev.fault.details?.partitions].flat(2).includes("driver"))'
+```
 
 ## Debug tools
 

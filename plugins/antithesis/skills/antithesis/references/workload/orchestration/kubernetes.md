@@ -47,7 +47,7 @@ spec:
         limits: {memory: 256Mi}
 ```
 
-A pod's hostname is its name, such as `kv-0`, and faults and logs name pods the same way. Run a pattern's client containers as a StatefulSet, so each has a stable name.
+A pod's hostname is its name, such as `kv-0`, and faults and logs name pods the same way. Run a pattern's client containers as a StatefulSet behind a headless Service, so each has a stable name, and the driver reaches it as `<pod>.<service>`.
 
 ## Shared volumes
 
@@ -93,3 +93,5 @@ The last line copies the whole claim from the node. Rename each `<service>/sdk.j
 ## Launch
 
 Use the `basic_k8s_test` launcher. `snouty launch` builds and pushes only the config image, so push each image you built first, with `docker push <registry>/<name>:<tag>`. If Docker isn't logged in to that registry yet, and it's `registry.<tenant>.antithesis.com`, set up the credential helper (`snouty docker-credential --help`); for another registry, ask the user for its credentials.
+
+Before launching, check that `--fault-exclusions` matches exactly the pods you mean to exclude. On the local cluster, `kubectl -n <namespace> get pods -o name | sed 's#^pod/##' | grep -E '^driver$'` lists the pod names the regex matches.

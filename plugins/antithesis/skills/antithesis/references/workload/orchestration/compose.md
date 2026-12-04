@@ -79,3 +79,11 @@ With the same `COMPOSE_FILE`:
 ## Launch
 
 Use the `basic_test` launcher. `snouty launch` pushes every image the compose file names from the local image store, so build them first.
+
+Before launching, check that `--fault-exclusions` matches exactly the containers you mean to exclude. This lists the container names the regex matches:
+
+```bash
+docker compose -f config/docker-compose.yaml config --format json |
+  jq -r '.name as $p | .services | to_entries[] | .value.container_name // "\($p)-\(.key)-1"' |
+  grep -E '^driver$'
+```
