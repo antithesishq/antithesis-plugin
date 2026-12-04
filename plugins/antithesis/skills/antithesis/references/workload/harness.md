@@ -1,6 +1,19 @@
 # Wire up the harness
 
-`docker-compose.yaml` lives in `config/` (`references/workload/layout.md`). Every service needs an explicit `image:`. snouty rejects services without one.
+`docker-compose.yaml` lives in `config/` (`references/workload/layout.md`).
+
+## Every service
+
+Give every service in `docker-compose.yaml`, the system's and the driver, these settings. `snouty docs show /docs/best_practices/docker_best_practices/` explains each.
+
+- **An explicit `image:`.** snouty rejects a service without one.
+- **A `container_name`, and a `hostname` equal to it,** with no underscores, which DNS doesn't allow. The report lists logs under the hostname, and `--fault-exclusions` matches container names.
+- **`init: true`,** so the program isn't PID 1: an init process forwards signals to it and reaps its children, and the program gets SIGTERM's default action, core dumps and its real exit code.
+- **A `healthcheck` on each system service,** one that passes only once the service answers requests, as in the "Wait until every node is up" step in `references/workload/driver.md`. Its command runs inside the container, so the image needs its tool, such as `curl`.
+- **`depends_on` with `condition: service_healthy`** on every service that needs another one to start first, and on the driver for every system service. A dependency that never turns healthy then fails setup at once. The driver still runs its own waits ("Starting up" in `references/workload/driver.md`): healthy isn't ready for the workload, and a node restarted by a fault doesn't wait for its dependencies.
+- **`cap_add`** for any capability a program needs. The build drops file capabilities set with `setcap`.
+
+Never set `restart:` (`references/antithesis/faults.md`), `logging:`, which hides the logs from the report, `pull_policy:`, since nothing can be pulled inside Antithesis, or a network with `internal: true`, which cuts the system off from the Antithesis network.
 
 ## The driver container
 
@@ -10,6 +23,7 @@ Build the driver into its own image, and add it to `docker-compose.yaml` as a se
 driver:
   container_name: driver
   hostname: driver
+  init: true
   platform: linux/amd64
   build:
     context: ..
@@ -17,6 +31,18 @@ driver:
   image: driver:latest
   environment:
     KV_URLS: http://kv1:8000,http://kv2:8000
+  depends_on:
+    kv1: { condition: service_healthy }
+    kv2: { condition: service_healthy }
+kv1:
+  container_name: kv1
+  hostname: kv1
+  init: true
+  image: kv:latest
+  healthcheck:
+    test: ["CMD", "curl", "-so", "/dev/null", "http://localhost:8000/k/health"]
+    interval: 1s
+    retries: 60
 ```
 
 `driver/Dockerfile`, for a driver that compiles to one binary. Its build stage, from `references/workload/languages/<language>.md`, leaves the binary at `/out/driver`. If Antithesis instruments the driver's language, instrument it like any other component ("Instrument the software" in `references/workload/languages.md`), and copy its symbol files from `/symbols` too. When you choose a base image, take it from `references/workload/images.md`. An interpreted driver keeps its runtime in the final image and runs its script as `CMD`; the test template lines stay the same:
@@ -84,7 +110,7 @@ Launch every run of the workload with the `basic_test` launcher, unless the user
 
 `--fault-tolerance` picks the fault profile (`references/antithesis/faults.md`). `high_availability` kills, stops and partitions containers. Use `resilient` only for a system that isn't meant to survive losing a node or a partition, such as a single-node system; it pauses containers and degrades the network, but never kills or partitions them.
 
-`--fault-exclusions` is a regex matched against container names, so `^driver$` relies on the driver's `container_name: driver` (section 1); without it, Compose names the container `<project>-driver-1` and the regex matches nothing. Exclude only the driver.
+`--fault-exclusions` is a regex matched against container names, so `^driver$` relies on the driver's `container_name: driver` ("Every service"); without it, Compose names the container `<project>-driver-1` and the regex matches nothing. Exclude only the driver.
 
 ## Debug tools
 
