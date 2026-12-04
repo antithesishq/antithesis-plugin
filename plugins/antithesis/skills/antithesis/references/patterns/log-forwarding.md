@@ -6,7 +6,7 @@ Assertions that one node can check, from its own state or the messages it handle
 
 ## Find the log lines
 
-Find the log lines, at any level, that show the state the assertions and rules need. Turn on that level through the system's own configuration in `docker-compose.yaml`, only for the module or logger that writes those lines, never globally. Every line costs the system CPU in Antithesis.
+Find the log lines, at any level, that show the state the assertions and rules need. Turn on that level through the system's own configuration, only for the module or logger that writes those lines, never globally. Every line costs the system CPU in Antithesis.
 
 The forwarder sends each line as a UDP datagram to the driver. Excluding the driver from faults keeps network faults off these datagrams ("Excluding containers" in `references/antithesis/faults.md`), and one container's lines arrive in order. Within one boot of a container, the driver sees every line, except:
 
@@ -22,7 +22,7 @@ Add a forwarder, `driver/log-forward/`, to the harness: a small Rust binary that
 
 - copies stdin to stdout, flushing each line;
 - sends each line that contains one of the substrings in `LOG_FORWARD_MATCH` (comma-separated), such as `msg=raft-state`, as a UDP datagram to `LOG_FORWARD_ADDR`, as `{"container": <$HOSTNAME>, "boot": <id>, "seq": <n>, "line": <text>}`. It skips other lines;
-- takes `container` from `$HOSTNAME`, which the harness sets to the container name;
+- takes `container` from `$HOSTNAME`, which is the container's name ("The driver" in `references/workload/orchestration/<orchestration>.md`);
 - takes `boot` from the clock at startup, since the PID is the same on every container restart;
 - counts `seq` from 0, over every matching line, sent or not, so a dropped line leaves a gap;
 - resolves `LOG_FORWARD_ADDR` on a background thread, retrying until it succeeds, and drops lines until then. The driver never restarts, so one address lasts;
@@ -53,7 +53,7 @@ ENTRYPOINT ["forward-logs", "kv-server"]
 
 Put the wrapper in front of whatever the image ran before. If the base image has its own `ENTRYPOINT`, keep it after `forward-logs`, and restate the base image's `CMD`, which setting `ENTRYPOINT` drops. For a base with `ENTRYPOINT ["docker-entrypoint.sh"]` and `CMD ["postgres"]`, use `ENTRYPOINT ["forward-logs", "docker-entrypoint.sh"]` and `CMD ["postgres"]`. Forward a client container's logs (`references/patterns/stateful-clients.md`) the same way.
 
-In `docker-compose.yaml`, set the forwarder's variables on each forwarding service. Give each one a `hostname` equal to its `container_name`, as the harness does for the driver:
+Set the forwarder's variables on each forwarding container. For example:
 
 ```yaml
 kv1:
@@ -80,7 +80,7 @@ record(line):
     forget this container's state               # a new process
   if the line parses as a raft-state:
     assert_reachable                    "the driver reads a node's state from its logs"
-    guarantee checks on node state go here      # see section 4
+    guarantee checks on node state go here      # see "Check guarantees on node state"
     store it as the container's latest state
     once active, exploration assertions over every container's latest state:
       assert_sometimes two nodes believe they lead at once

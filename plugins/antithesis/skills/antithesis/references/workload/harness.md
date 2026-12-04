@@ -1,23 +1,8 @@
 # Wire up the harness
 
-`docker-compose.yaml` lives in `config/` (`references/workload/layout.md`). Every service needs an explicit `image:`. snouty rejects services without one.
-
 ## The driver container
 
-Build the driver into its own image, and add it to `docker-compose.yaml` as a service named `driver`. The driver program is the container's main process (`references/workload/driver.md`). Give it no `restart:` policy: the driver can end its timeline by exiting ("Quiescent checks" in `references/workload/driver.md`).
-
-```yaml
-driver:
-  container_name: driver
-  hostname: driver
-  platform: linux/amd64
-  build:
-    context: ..
-    dockerfile: driver/Dockerfile
-  image: driver:latest
-  environment:
-    KV_URLS: http://kv1:8000,http://kv2:8000
-```
+Build the driver into its own image, and add it to the deployment as "The driver" in `references/workload/orchestration/<orchestration>.md` says. The driver program is the container's main process (`references/workload/driver.md`). Nothing may restart it: the driver can end its timeline by exiting ("Quiescent checks" in `references/workload/driver.md`).
 
 `driver/Dockerfile`, for a driver that compiles to one binary. Its build stage, from `references/workload/languages/<language>.md`, leaves the binary at `/out/driver`. If Antithesis instruments the driver's language, instrument it like any other component ("Instrument the software" in `references/workload/languages.md`), and copy its symbol files from `/symbols` too. When you choose a base image, take it from `references/workload/images.md`. An interpreted driver keeps its runtime in the final image and runs its script as `CMD`; the test template lines stay the same:
 
@@ -60,41 +45,22 @@ Test commands must be executable, which the Dockerfile's `chmod` ensures. `snout
 
 ## Shared volumes
 
-Use a shared volume only when containers need to share files, such as for out-of-band facts ("Shared volumes for out-of-band facts" in `references/workload/driver.md`). Mount one named volume in the node that writes and in the driver:
-
-```yaml
-kv1:
-  volumes: [shared:/shared]
-driver:
-  volumes: [shared:/shared]
-volumes:
-  shared:
-```
-
-A new volume takes the ownership of its mount point in the image. If the node runs as a non-root user, create the mount point owned by that user in its Dockerfile, for example `RUN mkdir /shared && chown 999:999 /shared`; otherwise Docker creates it owned by root, and the node can't write there.
+Use a shared volume only when containers need to share files, such as for out-of-band facts ("Shared volumes for out-of-band facts" in `references/workload/driver.md`). Mount one volume in the node that writes and in the driver, as "Shared volumes" in `references/workload/orchestration/<orchestration>.md` says.
 
 ## Pick the faults, and exclude the driver
 
-Launch every run of the workload with the `basic_test` launcher, unless the user names another, following `references/launch/MODULE.md`, and these flags:
+Launch every run of the workload with the launcher in "Launch" in `references/workload/orchestration/<orchestration>.md`, unless the user names another, following `references/launch/MODULE.md`, and these flags:
 
 ```bash
 --fault-tolerance high_availability
 --fault-exclusions '^driver$'
 ```
 
-`--fault-tolerance` picks the fault profile (`references/antithesis/faults.md`). `high_availability` kills, stops and partitions containers. Use `resilient` only for a system that isn't meant to survive losing a node or a partition, such as a single-node system; it pauses containers and degrades the network, but never kills or partitions them.
+`--fault-tolerance` picks the fault profile (`references/antithesis/faults.md`). `high_availability` kills, stops and partitions nodes. Use `resilient` only for a system that isn't meant to survive losing a node or a partition, such as a single-node system; it pauses containers and degrades the network, but never kills or partitions them.
 
-`--fault-exclusions` keeps the driver out of faults ("Excluding containers" in `references/antithesis/faults.md`). `^driver$` relies on the driver's `container_name: driver` ("The driver container"); without it, Compose names the container `<project>-driver-1`. On Kubernetes, match the driver's pod name, such as `^driver-0$` for a StatefulSet.
+`--fault-exclusions` keeps the driver out of faults ("Excluding containers" in `references/antithesis/faults.md`). `^driver$` relies on the driver's name being exactly `driver` ("The driver" in `references/workload/orchestration/<orchestration>.md`).
 
-Antithesis reports no list of excluded containers, so check the regex yourself. Before launching, it must print exactly the containers you mean to exclude:
-
-```bash
-docker compose -f config/docker-compose.yaml config --format json |
-  jq -r '.name as $p | .services | to_entries[] | .value.container_name // "\($p)-\(.key)-1"' |
-  grep -E '^driver$'
-```
-
-After a run, `snouty runs properties <run_id> --name "Containers joined" --detail` lists its containers. Count the fault events that name each one; an excluded container must count 0:
+Antithesis reports no list of excluded containers, so check the regex yourself. Before launching, it must match exactly the containers you mean to exclude: "Launch" in `references/workload/orchestration/<orchestration>.md` lists their names. After a run, `snouty runs properties <run_id> --name "Containers joined" --detail` lists its containers. Count the fault events that name each one; an excluded container must count 0:
 
 ```bash
 snouty runs search <run_id> --count 'filter(ev => ev.fault
