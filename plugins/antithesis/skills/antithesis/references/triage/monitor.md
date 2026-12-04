@@ -2,7 +2,7 @@
 
 Follow the run with `snouty runs stream` in the background, as "Read the properties" in `references/triage/MODULE.md` describes, so you can triage while it runs. Send its output to a file, and don't wake on each line. Check in batches instead:
 
-- **Pick the interval:** a quarter of the run's expected duration ("Compute hour" in `references/antithesis/explainer.md`), between 15 and 60 minutes. Use the user's interval if they give one.
+- **Pick the interval:** a quarter of the run's expected duration ("Compute hour" in `references/antithesis/explainer.md`), between 15 and 60 minutes.
 - **Wait in the background** with `snouty runs wait <run_id> --timeout <interval>`, which also returns as soon as the run is complete. Don't poll or read the stream's file before it returns.
 - **Check:** read the stream's new lines. If the stream exited with an error, start it again and read `snouty runs properties <run_id>`.
   - Tell the user about each property that failed since the last check.
