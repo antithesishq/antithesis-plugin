@@ -19,7 +19,7 @@ Follow `snouty docs show /docs/reference/sdk/cpp/instrumentation/`: include `ant
 ## Local coverage
 
 - Build with clang's `-fprofile-instr-generate -fcoverage-mapping`.
-- Set `LLVM_PROFILE_FILE=/coverage/<service>/%c%m.profraw`. `%c` writes counters as they change, so the data survives a killed process. `%m` merges restarts into one file. Don't use `%p`: every container's process is PID 1, so a restart overwrites the data.
+- Set `LLVM_PROFILE_FILE=/coverage/<service>/%c%m.profraw`. `%c` writes counters as they change, so the data survives a killed process. `%m` merges restarts into one file. Don't use `%p`: a restarted container's process gets the same PID, so a restart overwrites the data.
 - Read it with `llvm-cov`.
 
 ## Hegel driver
