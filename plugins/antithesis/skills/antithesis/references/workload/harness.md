@@ -4,16 +4,29 @@
 
 ## Every service
 
-Give every service in `docker-compose.yaml`, the system's and the driver, these settings. `snouty docs show /docs/best_practices/docker_best_practices/` explains each.
+Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver. Also give every service an explicit `image:`: snouty rejects a service without one.
 
-- **An explicit `image:`.** snouty rejects a service without one.
-- **A `container_name`, and a `hostname` equal to it,** with no underscores, which DNS doesn't allow. The report lists logs under the hostname, and `--fault-exclusions` matches container names.
-- **`init: true`,** so the program isn't PID 1: an init process forwards signals to it and reaps its children, and the program gets SIGTERM's default action, core dumps and its real exit code.
-- **A `healthcheck` on each long-running system service,** one that passes only once the service answers requests, as in the "Wait until every node is up" step in `references/workload/driver.md`. Its command runs inside the container, so the image needs its tool, such as `curl`.
-- **`depends_on` with `condition: service_healthy`** on every service that needs another one to start first, and on the driver for every system service. A dependency that never turns healthy then fails setup at once. On a oneshot setup service, which exits once its work is done ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), depend with `condition: service_completed_successfully` instead. The driver still runs its own waits ("Starting up" in `references/workload/driver.md`): healthy isn't ready for the workload, and a node restarted by a fault doesn't wait for its dependencies.
-- **`cap_add`** for any capability a program needs. The build drops file capabilities set with `setcap`.
+**Bring up the system in order with healthchecks.** When a system service needs another to be up before it starts, such as a node that joins a seed node, give the one it needs a `healthcheck`, and the dependent service `depends_on` it with `condition: service_healthy`. A dependency on a oneshot setup service, which exits once its work is done ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), uses `condition: service_completed_successfully`. A healthcheck runs inside its container for the whole run, so keep it cheap and rare once the service is up: check often only while it starts, with a short `start_interval`, and use a long `interval` after that.
 
-Never set `restart:` (`references/antithesis/faults.md`), `logging:`, which hides the logs from the report, `pull_policy:`, since nothing can be pulled inside Antithesis, or a network with `internal: true`, which cuts the system off from the Antithesis network.
+A system service that `kv2` needs up first, with a healthcheck that polls every second while it starts, and every five minutes after:
+
+```yaml
+kv1:
+  container_name: kv1
+  hostname: kv1
+  init: true
+  image: kv:latest
+  healthcheck:
+    test: ["CMD", "curl", "-so", "/dev/null", "http://localhost:8000/k/health"]
+    start_period: 2m
+    start_interval: 1s
+    interval: 5m
+kv2:
+  depends_on:
+    kv1: { condition: service_healthy }
+```
+
+The driver has no healthcheck, and depends on nothing: its own waits ("Starting up" in `references/workload/driver.md`) see when the system is ready. Other services can depend on the driver with `condition: service_started`, so it starts first and sees the system's whole startup.
 
 ## The driver container
 
@@ -31,18 +44,6 @@ driver:
   image: driver:latest
   environment:
     KV_URLS: http://kv1:8000,http://kv2:8000
-  depends_on:
-    kv1: { condition: service_healthy }
-    kv2: { condition: service_healthy }
-kv1:
-  container_name: kv1
-  hostname: kv1
-  init: true
-  image: kv:latest
-  healthcheck:
-    test: ["CMD", "curl", "-so", "/dev/null", "http://localhost:8000/k/health"]
-    interval: 1s
-    retries: 60
 ```
 
 `driver/Dockerfile`, for a driver that compiles to one binary. Its build stage, from `references/workload/languages/<language>.md`, leaves the binary at `/out/driver`. If Antithesis instruments the driver's language, instrument it like any other component ("Instrument the software" in `references/workload/languages.md`), and copy its symbol files from `/symbols` too. When you choose a base image, take it from `references/workload/images.md`. An interpreted driver keeps its runtime in the final image and runs its script as `CMD`; the test template lines stay the same:
@@ -110,7 +111,7 @@ Launch every run of the workload with the `basic_test` launcher, unless the user
 
 `--fault-tolerance` picks the fault profile (`references/antithesis/faults.md`). `high_availability` kills, stops and partitions containers. Use `resilient` only for a system that isn't meant to survive losing a node or a partition, such as a single-node system; it pauses containers and degrades the network, but never kills or partitions them.
 
-`--fault-exclusions` keeps the driver out of faults ("Excluding containers" in `references/antithesis/faults.md`). `^driver$` relies on the driver's `container_name: driver` ("Every service"); without it, Compose names the container `<project>-driver-1`. On Kubernetes, match the driver's pod name, such as `^driver-0$` for a StatefulSet.
+`--fault-exclusions` keeps the driver out of faults ("Excluding containers" in `references/antithesis/faults.md`). `^driver$` relies on the driver's `container_name: driver` ("The driver container"); without it, Compose names the container `<project>-driver-1`. On Kubernetes, match the driver's pod name, such as `^driver-0$` for a StatefulSet.
 
 Antithesis reports no list of excluded containers, so check the regex yourself. Before launching, it must print exactly the containers you mean to exclude:
 
