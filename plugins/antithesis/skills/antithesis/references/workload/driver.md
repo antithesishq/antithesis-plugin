@@ -71,7 +71,7 @@ Exploration assertions on the rules mark what's worth reaching, such as a read t
 
 **Weight actions toward what's hard to reach,** so options and rare interactions happen many times across timelines.
 
-**Make an invariant always-run, unless it pauses faults.** An always-run invariant runs after every round, while no rules run, and every round waits for it. A sampled invariant runs after about 1% of rounds: use that only for a quiescent check ("Quiescent checks").
+**Make every invariant always-run, except a quiescent check ("Quiescent checks").** An invariant runs between rounds, while no rules run, and the next round waits for it. An always-run invariant runs after every round, a sampled one after about 1% of rounds.
 
 ## Guiding exploration
 
@@ -90,14 +90,12 @@ Put a rare action in the main group behind a rare draw. A group of its own would
 
 ## Quiescent checks
 
-A quiescent check pauses faults, waits for the system to recover, and asserts the guarantees that must hold once faults stop, like every node serving again or acknowledged writes being readable. Faults then resume and the workload goes on, so one timeline can run many quiescent checks, at varied depths.
+A quiescent check is a sampled invariant with hegel's pause-faults flag. Hegel pauses faults, through the program `ANTITHESIS_FAULT_CONTROL` names, just before each run of the invariant, and resumes them just after, even when it fails, so the workload goes on and one timeline can run many quiescent checks. The invariant:
 
-Write it as a sampled invariant with hegel's pause-faults flag. Hegel pauses faults, through the program `ANTITHESIS_FAULT_CONTROL` names, just before each run of the invariant, and resumes them just after, even when it fails. Outside Antithesis the flag does nothing. Never make it always-run: faults would pause every round and never last. The invariant:
+- Waits, up to a deadline, until every node serves requests again. The "Wait until every node is up" step can share this per-node check.
+- Logs that its assertions start, then makes the assertions in "After faults stop" in `references/properties/checks.md`.
 
-- Waits, up to a deadline, until every node serves requests again. Restarted containers take a while to come back. The "Wait until every node is up" step can share this per-node check.
-- Logs that its assertions start, then asserts that the system recovered, and asserts each guarantee that must hold once faults stop ("After faults stop" in `references/properties/checks.md`). Each assertion becomes a property in the run.
-
-An invariant runs between rounds, so no rule runs during it, but background threads do, such as blocking operations a rule started. Decide from what it asserts whether they may keep acting, or whether the check must wait for them first.
+Background threads keep running during it, such as blocking operations a rule started. Decide from what it asserts whether they may keep acting, or whether the check must wait for them first.
 
 Leave the system as the check found it, so the workload can go on. If a check must change or damage the system, such as shutting nodes down to compare their data files, make its other assertions on every run, and do that part only when a rare weighted boolean draw passes, so timelines still reach deep states. After it, log that it's ending the timeline, then exit the driver with status 0. Once the driver exits, the timeline goes idle, and Antithesis stops spending fuzzing effort on it, which ends it in effect. For the local loop, give the driver two environment variables: one that skips that part, and one that makes its draw always pass.
 

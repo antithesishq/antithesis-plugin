@@ -52,7 +52,7 @@ If setup complete never arrives, the driver stopped in its startup. `docker comp
   ```
 
   Any other unmet `assert_sometimes` or `assert_reachable` means the workload doesn't reach that situation or code: change the actions or their mix.
-- **Quiescent checks.** Each one logged that its assertions start, more than once, and its assertions pass. Faults don't pause locally, so this checks only that it runs and that its checks hold on a healthy system. For a check that can end the timeline, run once more with the variable that makes its draw always pass. The driver logs that it's ending the timeline, then exits with status 0 (`docker compose ps -a`), and the check's assertions pass. `docker compose cp` still copies `sdk.jsonl` from the stopped container.
+- **Quiescent checks.** Each one logged that its assertions start, more than once, and its assertions pass. Faults don't pause locally, so this checks only that it runs and that its checks hold on a healthy system. For a check that can end the timeline, run once more with the variable that makes its draw always pass. The driver exits with status 0 (`docker compose ps -a`), and the check's assertions pass. `docker compose cp` still copies `sdk.jsonl` from the stopped container.
 - **Shutdown.** `docker stop` on a system container shuts its process down cleanly, without a kill.
 - **Debug tools.** Each debug tool ("Debug tools" in `references/workload/harness.md`) runs in its container. Check them in the session above, before `docker compose stop`, such as `docker compose exec -T <service> jq --version`.
 - **Patterns.** Each pattern you adopted passes its own local checks.
