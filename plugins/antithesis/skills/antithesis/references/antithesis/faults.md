@@ -51,6 +51,10 @@ Only one node fault runs on a node at a time. Another one aimed at it while one 
 
 The log records no event for thread pausing or CPU modulation.
 
+## Excluding containers
+
+`--fault-exclusions` is a regex, in [Rust syntax](https://docs.rs/regex/latest/regex/#syntax), over container names, or pod names on Kubernetes. An excluded container gets no faults of its own, and no network fault touches its connections to other containers. Thread pausing, CPU modulation and clock skips still reach it.
+
 ## Pausing faults
 
 `$ANTITHESIS_STOP_FAULTS <seconds>` pauses faults on every node for that long:

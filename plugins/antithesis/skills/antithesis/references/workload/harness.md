@@ -84,7 +84,7 @@ Launch every run of the workload with the `basic_test` launcher, unless the user
 
 `--fault-tolerance` picks the fault profile (`references/antithesis/faults.md`). `high_availability` kills, stops and partitions containers. Use `resilient` only for a system that isn't meant to survive losing a node or a partition, such as a single-node system; it pauses containers and degrades the network, but never kills or partitions them.
 
-`--fault-exclusions` is a regex, in [Rust syntax](https://docs.rs/regex/latest/regex/#syntax), over container names, or pod names on Kubernetes. An excluded container gets no faults of its own, and no network fault touches its connections to other containers. Thread pausing, CPU modulation and clock skips still reach it. `^driver$` relies on the driver's `container_name: driver` ("The driver container"); without it, Compose names the container `<project>-driver-1`. On Kubernetes, match the driver's pod name, such as `^driver-0$` for a StatefulSet.
+`--fault-exclusions` keeps the driver out of faults ("Excluding containers" in `references/antithesis/faults.md`). `^driver$` relies on the driver's `container_name: driver` ("The driver container"); without it, Compose names the container `<project>-driver-1`. On Kubernetes, match the driver's pod name, such as `^driver-0$` for a StatefulSet.
 
 Antithesis reports no list of excluded containers, so check the regex yourself. Before launching, it must print exactly the containers you mean to exclude:
 

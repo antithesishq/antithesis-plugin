@@ -9,7 +9,7 @@ Input: a workload to run in Antithesis, and optionally the launcher, compute bud
 - **Build it.** For a Docker Compose workload, run `docker compose build` in the config directory.
 - **Validate it.** Run `snouty validate <config_dir>` and continue only once it passes.
 - **Pick the launcher.** Use `basic_test` for Docker Compose and `basic_k8s_test` for Kubernetes, unless the user names another.
-- **Pick the flags.** Use the flags from context, such as the workload's harness. Pick the faults with `--fault-tolerance`, and keep containers out of them with `--fault-exclusions` ("Pick the faults, and exclude the driver" in `references/workload/harness.md`), rather than with `--param`. Always pass `--max-compute-hours`, rather than relying on the server's default. For the faults, compute budget and tier, see `--fault-tolerance`, `--fault-exclusions`, `--max-compute-hours` and `--performance-tier` in `snouty launch --help`. Add `--param attrs.plugin_version=<version>` with the plugin version from `SKILL.md`.
+- **Pick the flags.** Use the flags from context, such as the workload's harness. Pick the faults with `--fault-tolerance`, and keep containers out of them with `--fault-exclusions` ("Excluding containers" in `references/antithesis/faults.md`), rather than with `--param`. Always pass `--max-compute-hours`, rather than relying on the server's default. For the faults, compute budget and tier, see `--fault-tolerance`, `--fault-exclusions`, `--max-compute-hours` and `--performance-tier` in `snouty launch --help`. Add `--param attrs.plugin_version=<version>` with the plugin version from `SKILL.md`.
 - **Launch it** with `snouty launch` and report the run ID from its output to the user.
 
 ## Compute budget

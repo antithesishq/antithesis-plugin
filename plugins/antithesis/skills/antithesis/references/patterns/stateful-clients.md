@@ -6,7 +6,7 @@ Client libraries often hold part of the protocol: retry numbering, sessions, lea
 
 - **A client program in each client container.** It is a small, long-running program in the library's language. It holds one client and runs the operations the driver sends it.
 - **A TCP port on each client.** Each client program listens on one port, such as 7000, on all interfaces, and the driver connects to `<client>:<port>`.
-- **The connection is never network-faulted.** Excluding the driver from faults also excludes all of its connections ("Pick the faults, and exclude the driver" in `references/workload/harness.md`), so the driver can always reach a running client, however heavily the client is faulted. A paused client answers late. The driver never closes a connection, so a connection closes only when the client's process exits or is killed.
+- **The connection is never network-faulted.** Excluding the driver from faults also excludes all of its connections ("Excluding containers" in `references/antithesis/faults.md`), so the driver can always reach a running client, however heavily the client is faulted. A paused client answers late. The driver never closes a connection, so a connection closes only when the client's process exits or is killed.
 
 ## The protocol
 
