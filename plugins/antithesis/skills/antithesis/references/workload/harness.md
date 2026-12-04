@@ -2,7 +2,7 @@
 
 ## The driver container
 
-Build the driver into its own image, and add it to the deployment as "The driver" in `references/workload/orchestration/<orchestration>.md` says. The driver program is the container's main process (`references/workload/driver.md`). Nothing may restart it: an eventually ends its timeline by exiting the driver with status 0.
+Build the driver into its own image, and add it to the deployment as "The driver" in `references/workload/orchestration/<orchestration>.md` says. The driver program is the container's main process (`references/workload/driver.md`). Nothing may restart it: the driver can end its timeline by exiting ("Quiescent checks" in `references/workload/driver.md`).
 
 `driver/Dockerfile`, for a driver that compiles to one binary. Its build stage, from `references/workload/languages/<language>.md`, leaves the binary at `/out/driver`. If Antithesis instruments the driver's language, instrument it like any other component ("Instrument the software" in `references/workload/languages.md`), and copy its symbol files from `/symbols` too. When you choose a base image, take it from `references/workload/images.md`. An interpreted driver keeps its runtime in the final image and runs its script as `CMD`; the test template lines stay the same:
 

@@ -10,7 +10,7 @@ Build each service as "Local coverage" in `references/workload/languages/<langua
 
 ## Run the workload
 
-In the coverage variant, also set `ANTITHESIS_SDK_LOCAL_OUTPUT` on the driver, and the driver's variable that turns the eventually off ("Eventually" in `references/workload/driver.md`), so the driver doesn't exit partway through the run. The driver's SDK then writes its assertions and its setup-complete event, `{"antithesis_setup": {"status": "complete", ...}}`, to that file. If the SUT's code has assertions (`references/properties/assertions.md`), set the variable on each of those services too, as `/coverage/<service>/sdk.jsonl`, and copy each file out as `sdk-<service>.jsonl` next to the driver's.
+In the coverage variant, also set `ANTITHESIS_SDK_LOCAL_OUTPUT` on the driver, and, if a quiescent check can end the timeline, the driver's variable that skips that part ("Quiescent checks" in `references/workload/driver.md`), so the driver doesn't exit partway through the run. The driver's SDK then writes its assertions and its setup-complete event, `{"antithesis_setup": {"status": "complete", ...}}`, to that file. If the SUT's code has assertions (`references/properties/assertions.md`), set the variable on each of those services too, as `/coverage/<service>/sdk.jsonl`, and copy each file out as `sdk-<service>.jsonl` next to the driver's.
 
 Nothing runs test commands locally, so run the driver's first command yourself right after the deployment starts, which also checks it. Running it before setup complete is fine.
 
@@ -32,7 +32,7 @@ If setup complete never arrives, the driver stopped in its startup. Its logs sho
   ```
 
   Any other unmet `assert_sometimes` or `assert_reachable` means the workload doesn't reach that situation or code: change the actions or their mix.
-- **Eventually.** Run once more with the eventually on and its direct call set to a minute or two of workload. The driver logs that its assertions start and that it's ending the timeline, then exits with status 0, and the eventually's assertions pass.
+- **Quiescent checks.** Each one logged that its assertions start, more than once, and its assertions pass. Faults don't pause locally, so this checks only that it runs and that its checks hold on a healthy system. For a check that can end the timeline, run once more with the variable that makes its draw always pass. The driver exits with status 0, and the check's assertions pass.
 - **Shutdown.** Stopping a system container shuts its process down cleanly, without a kill.
 - **Debug tools.** Each debug tool ("Debug tools" in `references/workload/harness.md`) runs in its container, such as `jq --version`. Check them while the system runs.
 - **Patterns.** Each pattern you adopted passes its own local checks.
