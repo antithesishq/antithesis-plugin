@@ -6,7 +6,7 @@ Assertions that one node can check, from its own state or the messages it handle
 
 ## Find the log lines
 
-Find the log lines, at any level, that show the state the assertions and rules need. Turn on that level through the system's own configuration in `docker-compose.yaml`, only for the module or logger that writes those lines, never globally. Every line costs the system CPU in Antithesis, and each forwarded line also passes through the fault injector as a packet.
+Find the log lines, at any level, that show the state the assertions and rules need. Turn on that level through the system's own configuration in `docker-compose.yaml`, only for the module or logger that writes those lines, never globally. Every line costs the system CPU in Antithesis.
 
 The forwarder sends each line as a UDP datagram to the driver. Excluding the driver from faults keeps network faults off these datagrams ("Excluding containers" in `references/antithesis/faults.md`), and one container's lines arrive in order. Within one boot of a container, the driver sees every line, except:
 
@@ -25,7 +25,7 @@ Add a forwarder, `driver/log-forward/`, to the harness: a small Rust binary that
 - takes `container` from `$HOSTNAME`, which the harness sets to the container name;
 - takes `boot` from the clock at startup, since the PID is the same on every container restart;
 - counts `seq` from 0, over every matching line, sent or not, so a dropped line leaves a gap;
-- resolves `LOG_FORWARD_ADDR` on a background thread, retrying until it succeeds, and drops lines until then. It never resolves on the send path: a DNS lookup can block, and on Kubernetes it goes over the faulted network. The driver never restarts, so one address lasts;
+- resolves `LOG_FORWARD_ADDR` on a background thread, retrying until it succeeds, and drops lines until then. The driver never restarts, so one address lasts;
 - sends each line once, with a non-blocking `send_to` on an unconnected UDP socket, and drops it on any error. It never queues, retries, blocks or exits on a send error, so a slow driver can't slow the system;
 - keeps each datagram within 16 KiB: it truncates the line to 15 KiB, at a character boundary, to leave room for the JSON wrapper, and drops a line that escaping still pushes past 16 KiB.
 
@@ -64,11 +64,11 @@ kv1:
     LOG_FORWARD_MATCH: msg=raft-state
 ```
 
-On Kubernetes, `LOG_FORWARD_ADDR` names the driver's Service, which must list port 7400 with `protocol: UDP` or be headless (`clusterIP: None`): a Service port is TCP by default, and the forwarder never sees the lost datagrams. The fault exclusion matches the driver's pod name, such as `^driver-0$` for a StatefulSet.
+On Kubernetes, `LOG_FORWARD_ADDR` names the driver's Service, which must list port 7400 with `protocol: UDP` or be headless (`clusterIP: None`): a Service port is TCP by default, and the forwarder never sees the lost datagrams.
 
 ## Parse the lines
 
-Start the receiver in `main` before the "Report setup complete" step in `references/workload/driver.md`, so node states learned during setup are in the root snapshot. It binds UDP port 7400 on all interfaces, and raises `SO_RCVBUF`, such as to 4 MiB, since the default buffer overflows under a burst. Linux silently caps it at `net.core.rmem_max`, so read the size back and log it. One thread does nothing but receive, and hands each datagram over a bounded channel, of about 1000, to a thread that parses and records it. A full channel drops the datagram, which shows up as a `seq` gap.
+Start the receiver in `main` before the "Report setup complete" step in `references/workload/driver.md`, so node states learned during setup are in the root snapshot. It binds UDP port 7400 on all interfaces, and raises `SO_RCVBUF` to at least 4 MiB, since the default buffer overflows under a burst. Linux silently caps it at `net.core.rmem_max`, so read the size back and log it. One thread or coroutine in the driver does nothing but process messages from the socket. A full socket drops the datagram, which shows up as a `seq` gap.
 
 The node states, `NodeStates`, hold each container's last `boot` and `seq`, and its current boot's latest state. For the key-value store in `references/workload/driver.md`, if its nodes log `msg=raft-state term=3 role=leader commit=42`:
 
@@ -89,7 +89,7 @@ record(line):
 
 The exploration assertions wait for the `active` flag, set once `main` sees `/workload-active`, so that setup can't satisfy them. No one node sees these states: a deposed leader doesn't know about the new one, and a partitioned follower doesn't hear the leader's commit.
 
-`the driver receives every forwarded log line` fails when a queue or buffer overflowed, or the forwarder dropped a line too long for a datagram. That is a problem in the workload, not the system: forward fewer lines, or make `record` cheaper.
+`the driver receives every forwarded log line` fails when a queue or buffer overflowed, or the forwarder dropped a line too long for a datagram. That is a problem in the workload, not the system: forward fewer lines, make processing cheaper, or increase buffer size.
 
 ## Check guarantees on node state
 
