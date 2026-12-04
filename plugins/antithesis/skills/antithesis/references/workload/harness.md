@@ -94,10 +94,11 @@ docker compose -f config/docker-compose.yaml config --format json |
   grep -E '^driver$'
 ```
 
-After a run, list the nodes that fault events name, in a downloaded log (`references/triage/logs.md`). No excluded container may appear; `ALL` doesn't count:
+After a run, `snouty runs properties <run_id> --name "Containers joined" --detail` lists its containers. Count the fault events that name each one; an excluded container must count 0:
 
 ```bash
-jq -r 'select(.fault) | .fault.affected_nodes[]?, .fault.details.partitions[]?[]?' "$LOG" | sort -u
+snouty runs search <run_id> --count 'filter(ev => ev.fault
+  && [ev.fault.affected_nodes, ev.fault.details?.partitions].flat(2).includes("driver"))'
 ```
 
 ## Debug tools
