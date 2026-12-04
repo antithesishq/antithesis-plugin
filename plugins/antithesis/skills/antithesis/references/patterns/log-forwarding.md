@@ -8,7 +8,7 @@ Assertions that one node can check, from its own state or the messages it handle
 
 Find the log lines, at any level, that show the state the assertions and rules need. Turn on that level through the system's own configuration in `docker-compose.yaml`, only for the module or logger that writes those lines, never globally. Every line costs the system CPU in Antithesis.
 
-The forwarder sends each line as a UDP datagram to the driver. Excluding the driver from faults keeps network faults off these datagrams ("Excluding containers" in `references/antithesis/faults.md`), and one container's lines arrive in order. Within one boot of a container, the driver sees every line, except:
+The forwarder sends each line as a UDP datagram to the driver. Excluding the driver from faults keeps network faults off these datagrams ("Pick the faults, and exclude the driver" in `references/workload/harness.md`), and one container's lines arrive in order. Within one boot of a container, the driver sees every line, except:
 
 - **lines written before the driver started listening.** A node can log before the driver starts, so don't rely on its first lines;
 - **the last lines before a kill,** which die with the container. The next line has a new `boot`;

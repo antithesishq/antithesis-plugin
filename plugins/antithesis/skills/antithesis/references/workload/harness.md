@@ -84,10 +84,24 @@ Launch every run of the workload with the `basic_test` launcher, unless the user
 
 `--fault-tolerance` picks the fault profile (`references/antithesis/faults.md`). `high_availability` kills, stops and partitions containers. Use `resilient` only for a system that isn't meant to survive losing a node or a partition, such as a single-node system; it pauses containers and degrades the network, but never kills or partitions them.
 
-`--fault-exclusions` is a regex matched against container names, so `^driver$` relies on the driver's `container_name: driver` ("The driver container"); without it, Compose names the container `<project>-driver-1` and the regex matches nothing. Exclude only the driver. The exclusion also keeps all of the driver's connections unfaulted, which `references/patterns/stateful-clients.md` and `references/patterns/log-forwarding.md` rely on, so a regex that misses the driver silently faults them.
+`--fault-exclusions` is a regex, in [Rust syntax](https://docs.rs/regex/latest/regex/#syntax), over container names, or pod names on Kubernetes. An excluded container gets no faults of its own, and no network fault touches its connections to other containers. Thread pausing, CPU modulation and clock skips still reach it. `^driver$` relies on the driver's `container_name: driver` ("The driver container"); without it, Compose names the container `<project>-driver-1`. On Kubernetes, match the driver's pod name, such as `^driver-0$` for a StatefulSet.
+
+Antithesis reports no list of excluded containers, so check the regex yourself. Before launching, it must print exactly the containers you mean to exclude:
+
+```bash
+docker compose -f config/docker-compose.yaml config --format json |
+  jq -r '.name as $p | .services | to_entries[] | .value.container_name // "\($p)-\(.key)-1"' |
+  grep -E '^driver$'
+```
+
+After a run, list the nodes that fault events name, in a downloaded log (`references/triage/logs.md`). No excluded container may appear; `ALL` doesn't count:
+
+```bash
+jq -r 'select(.fault) | .fault.affected_nodes[]?, .fault.details.partitions[]?[]?' "$LOG" | sort -u
+```
 
 ## Debug tools
 
 To debug a failure, you run commands at a moment in a container with `snouty runs exec` (`references/debug/MODULE.md`). In the Antithesis environment, exec can only access tools included in the image. So ensure that workload images contain useful debugging tools such as `curl`, `jq`, and the SUT's admin or inspection CLI, such as `fdbcli`, `etcdctl`, or `psql`.
 
-A pattern you adopted (`references/patterns/MODULE.md`) may add services and environment variables.
+A pattern you adopted (`references/patterns/MODULE.md`) may add services, volumes and environment variables.
