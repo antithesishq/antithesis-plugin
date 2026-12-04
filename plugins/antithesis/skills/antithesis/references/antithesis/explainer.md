@@ -7,7 +7,7 @@ Antithesis is a simulation platform for finding bugs that traditional testing mi
 - **Tenant**: An organization's Antithesis instance, at `<tenant>.antithesis.com`.
 - **Launcher**: The kind of Antithesis run to start, such as a test (`basic_test`) or a debugging session.
 - **Run**: A running instance of a launcher, identified by a run ID (for example: `1d0b6331ec02e8268fee157346701f01-64-0`).
-- **Compute hour**: The unit Antithesis bills by: one core running for one hour. A run's compute budget and performance tier set how long it fuzzes.
+- **Compute hour**: The unit Antithesis bills by: one core running for one hour. A run lasts about its `--max-compute-hours` divided by its performance tier's cores: 48 on `standard`, 96 on `fast` and 192 on `turbo`. For example, 48 compute hours on `standard` is an hour.
 - **System under test (SUT)**: The system that is being tested by Antithesis.
 - **Fault**: A disruption Antithesis injects, such as a network partition, a killed or paused container, or a thread pause.
 - **Timeline**: One continuous simulated execution of the system.
@@ -19,7 +19,7 @@ Antithesis is a simulation platform for finding bugs that traditional testing mi
 - **Driver**: The program that picks actions, sends them to the SUT, and checks the responses. One program, the main process of its own container.
 - **Workload**: Everything added to the deployment to exercise the SUT. In this skill: the driver, and the patterns a system needs, such as client programs that run the SUT's client library.
 - **Property**: What Antithesis reports for a run: a check evaluated over the whole multiverse, passing or failing with examples (where it held) and counterexamples (where it didn't). `snouty runs properties` lists them. Assertions are the only way to define properties: each assertion, identified by its message, becomes one property. Antithesis also has default properties about the run itself, such as `Software was instrumented`.
-- **Assertion**: An Antithesis SDK call, placed in the workload or the SUT. Each call is an event that Antithesis picks up. The default properties named after each assertion type (`Always`, `Sometimes`, `Reachable`, ...) judge each assertion's events on their own, and report the result as that assertion's property: for example, `Always` passes for an assertion that is hit at least once and true on every hit. A failing SDK assertion doesn't stop the program.
+- **Assertion**: An Antithesis SDK call, placed in the workload or the SUT. The default properties named after each assertion type (`Always`, `Sometimes`, `Reachable`, ...) judge each assertion's events on their own, and report the result as that assertion's property: for example, `Always` passes for an assertion that is hit at least once and true on every hit. A failing SDK assertion doesn't stop the program.
 - **Guarantee**: Something the SUT promises, such as "acknowledged writes are never lost". The properties module implements guarantees using one or more assertions, so it shows up in a run as one or more properties.
 - **Test command**: An executable that Antithesis runs in a container, found under `/opt/antithesis/test/v1/<test>/`. Its name prefix sets when it runs; a `first_` command runs once at the start of every timeline.
 - **Setup**: The start of a run, when the SUT and workload are deployed and made ready. It ends when the workload reports **setup complete**; Antithesis then snapshots the system, and every timeline starts from that snapshot.
@@ -39,7 +39,7 @@ A debugging session is a run that takes a source run and moment as input and rew
 
 snouty's run commands work on any ready run: status `in_progress:ready` in `snouty runs show`, or wait with `snouty runs wait --until ready`.
 
-All except `snouty runs exec` also work on completed runs. Their moments stay debuggable: exec at them in another ready run with `--source-run-id`, or start a debugging session with `snouty debug` (`references/debug/MODULE.md`). Never fall back to logs alone because a run has ended.
+All except `snouty runs exec` also work on completed runs. Their moments stay debuggable: exec at them in another ready run on the same performance tier with `--source-run-id`, or start a debugging session with `snouty debug` (`references/debug/MODULE.md`). Never fall back to logs alone because a run has ended.
 
 ## snouty
 
