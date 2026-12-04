@@ -9,8 +9,8 @@ Give every service in `docker-compose.yaml`, the system's and the driver, these 
 - **An explicit `image:`.** snouty rejects a service without one.
 - **A `container_name`, and a `hostname` equal to it,** with no underscores, which DNS doesn't allow. The report lists logs under the hostname, and `--fault-exclusions` matches container names.
 - **`init: true`,** so the program isn't PID 1: an init process forwards signals to it and reaps its children, and the program gets SIGTERM's default action, core dumps and its real exit code.
-- **A `healthcheck` on each system service,** one that passes only once the service answers requests, as in the "Wait until every node is up" step in `references/workload/driver.md`. Its command runs inside the container, so the image needs its tool, such as `curl`.
-- **`depends_on` with `condition: service_healthy`** on every service that needs another one to start first, and on the driver for every system service. A dependency that never turns healthy then fails setup at once. The driver still runs its own waits ("Starting up" in `references/workload/driver.md`): healthy isn't ready for the workload, and a node restarted by a fault doesn't wait for its dependencies.
+- **A `healthcheck` on each long-running system service,** one that passes only once the service answers requests, as in the "Wait until every node is up" step in `references/workload/driver.md`. Its command runs inside the container, so the image needs its tool, such as `curl`.
+- **`depends_on` with `condition: service_healthy`** on every service that needs another one to start first, and on the driver for every system service. A dependency that never turns healthy then fails setup at once. On a oneshot setup service, which exits once its work is done ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), depend with `condition: service_completed_successfully` instead. The driver still runs its own waits ("Starting up" in `references/workload/driver.md`): healthy isn't ready for the workload, and a node restarted by a fault doesn't wait for its dependencies.
 - **`cap_add`** for any capability a program needs. The build drops file capabilities set with `setcap`.
 
 Never set `restart:` (`references/antithesis/faults.md`), `logging:`, which hides the logs from the report, `pull_policy:`, since nothing can be pulled inside Antithesis, or a network with `internal: true`, which cuts the system off from the Antithesis network.
@@ -86,7 +86,7 @@ Test commands must be executable, which the Dockerfile's `chmod` ensures. `snout
 
 ## Shared volumes
 
-For out-of-band facts ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), mount one named volume in the node that writes and in the driver:
+Use a shared volume only when containers need to share files, such as for out-of-band facts ("Shared volumes for out-of-band facts" in `references/workload/driver.md`). Mount one named volume in the node that writes and in the driver:
 
 ```yaml
 kv1:
@@ -110,7 +110,22 @@ Launch every run of the workload with the `basic_test` launcher, unless the user
 
 `--fault-tolerance` picks the fault profile (`references/antithesis/faults.md`). `high_availability` kills, stops and partitions containers. Use `resilient` only for a system that isn't meant to survive losing a node or a partition, such as a single-node system; it pauses containers and degrades the network, but never kills or partitions them.
 
-`--fault-exclusions` is a regex matched against container names, so `^driver$` relies on the driver's `container_name: driver` ("Every service"); without it, Compose names the container `<project>-driver-1` and the regex matches nothing. Exclude only the driver.
+`--fault-exclusions` keeps the driver out of faults ("Excluding containers" in `references/antithesis/faults.md`). `^driver$` relies on the driver's `container_name: driver` ("Every service"); without it, Compose names the container `<project>-driver-1`. On Kubernetes, match the driver's pod name, such as `^driver-0$` for a StatefulSet.
+
+Antithesis reports no list of excluded containers, so check the regex yourself. Before launching, it must print exactly the containers you mean to exclude:
+
+```bash
+docker compose -f config/docker-compose.yaml config --format json |
+  jq -r '.name as $p | .services | to_entries[] | .value.container_name // "\($p)-\(.key)-1"' |
+  grep -E '^driver$'
+```
+
+After a run, `snouty runs properties <run_id> --name "Containers joined" --detail` lists its containers. Count the fault events that name each one; an excluded container must count 0:
+
+```bash
+snouty runs search <run_id> --count 'filter(ev => ev.fault
+  && [ev.fault.affected_nodes, ev.fault.details?.partitions].flat(2).includes("driver"))'
+```
 
 ## Debug tools
 
