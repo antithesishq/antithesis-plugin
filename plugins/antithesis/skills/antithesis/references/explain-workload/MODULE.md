@@ -33,8 +33,8 @@ Use the richest format the platform offers: an artifact in Claude Code, a site i
 
 Ask the user:
 
-1. Is there anything about the workload you don't understand?
-2. Are there actions, or guarantees of the system, you want tested that aren't?
+- Is there anything about the workload you don't understand?
+- Are there actions, or guarantees of the system, you want tested that aren't?
 
 Wait for the user's answers before going on to other work.
 
