@@ -1,6 +1,10 @@
 <!-- Each version is a top-level `# Version` section, newest first, below these comments. -->
 <!-- markdownlint-disable-file MD025 -->
 
+# Version 0.3.0 (2026-12-07)
+
+- **Breaking**: **No more snouty MCP server**: the plugin no longer ships an agent-plugins `mcp.json`, so platforms that read that file no longer start snouty's MCP server (`snouty mcp`). The skill doesn't use the server: the agent still runs snouty from the command line. If you used the server's tools directly, add `snouty mcp` as a stdio server in your platform's MCP settings. Claude Code never loaded the file, so nothing changes there.
+
 # Version 0.2.5 (2026-12-04)
 
 - **Quiescent checks replace eventuallys in the driver.** A quiescent check is a sampled hegel invariant with the pause-faults flag: hegel pauses faults while it runs, waits for the system to recover, and makes the "after faults stop" assertions. Then faults resume, so one timeline can run many checks. Only a check that must change or damage the system ends its timeline, behind a rare draw. Each language page shows its pause-faults flag. The local loop, run loop, properties module and porting guide now use quiescent checks, and an existing workload's `eventually_` and `finally_` commands become quiescent checks ([#150](https://github.com/antithesishq/antithesis-plugin/pull/150)).
