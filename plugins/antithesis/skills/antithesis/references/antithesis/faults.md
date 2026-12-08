@@ -2,9 +2,9 @@
 
 Antithesis injects faults throughout every timeline, interleaved with the workload. This page says what each fault does to the system, how it ends, and how it interacts with a pause. For more, read these pages with `snouty docs show <path>`:
 
-- `/docs/product/writing_tests/controlling_faults/`
-- `/docs/product/writing_tests/controlling_faults/fault_types/`
-- `/docs/product/writing_tests/controlling_faults/pause_faults/`
+- `/docs/product/launching_tests/configuring_faults/`
+- `/docs/reference/fault_types/`
+- `/docs/product/writing_tests/pausing_faults/`
 
 ## Scope
 
