@@ -1,6 +1,32 @@
 # Wire up the harness
 
-`docker-compose.yaml` lives in `config/` (`references/workload/layout.md`). Every service needs an explicit `image:`. snouty rejects services without one.
+`docker-compose.yaml` lives in `config/` (`references/workload/layout.md`).
+
+## Every service
+
+Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver. Also give every service an explicit `image:`: snouty rejects a service without one.
+
+**Bring up the system in order with healthchecks.** When a system service needs another to be up before it starts, such as a node that joins a seed node, give the one it needs a `healthcheck`, and the dependent service `depends_on` it with `condition: service_healthy`. A dependency on a oneshot setup service, which exits once its work is done ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), uses `condition: service_completed_successfully`. A healthcheck runs inside its container for the whole run, so keep it cheap and rare once the service is up: check often only while it starts, with a short `start_interval`, and use a long `interval` after that.
+
+A system service that `kv2` needs up first, with a healthcheck that polls every second while it starts, and every five minutes after:
+
+```yaml
+kv1:
+  container_name: kv1
+  hostname: kv1
+  init: true
+  image: kv:latest
+  healthcheck:
+    test: ["CMD", "curl", "-so", "/dev/null", "http://localhost:8000/k/health"]
+    start_period: 2m
+    start_interval: 1s
+    interval: 5m
+kv2:
+  depends_on:
+    kv1: { condition: service_healthy }
+```
+
+The driver has no healthcheck, and depends on nothing: its own waits ("Starting up" in `references/workload/driver.md`) see when the system is ready. Other services can depend on the driver with `condition: service_started`, so it starts first and sees the system's whole startup.
 
 ## The driver container
 
@@ -10,6 +36,7 @@ Build the driver into its own image, and add it to `docker-compose.yaml` as a se
 driver:
   container_name: driver
   hostname: driver
+  init: true
   platform: linux/amd64
   build:
     context: ..
