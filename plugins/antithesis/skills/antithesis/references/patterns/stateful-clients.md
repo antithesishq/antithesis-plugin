@@ -97,7 +97,7 @@ Never hold a model lock while sending or waiting.
 
 ## The harness
 
-Add one service per client container to `docker-compose.yaml` (`references/workload/harness.md`), and give the driver their names and port:
+Add the client containers to the deployment (`references/workload/harness.md`), each with a stable name, and give the driver their names and port. For example:
 
 ```yaml
 client1:
@@ -120,5 +120,5 @@ The driver may still connect directly to the SUT to handle setup, admin, and man
 
 ## Checking it
 
-- **Locally,** every client answers `health`, both from the driver and from its own shell with the JSON-RPC tool, `a client can't run a request` is never hit, and every method reaches `ok` sometimes. `failed` and `unknown` mostly need faults. After `docker compose restart client1` while the workload is active, `a client restarts` is reached. After `docker compose pause client1` for longer than `ABANDON`, then `unpause`, the workload carries on through the other clients, and client1 drains.
+- **Locally,** every client answers `health`, both from the driver and from its own shell with the JSON-RPC tool, `a client can't run a request` is never hit, and every method reaches `ok` sometimes. `failed` and `unknown` mostly need faults. After restarting client1 while the workload is active, `a client restarts` is reached. After pausing client1 for longer than `ABANDON`, then resuming it, the workload carries on through the other clients, and client1 drains.
 - **In a short run** under `high_availability`, clients restart and get partitioned from the servers, `a client restarts` passes, and `every client answers once faults stop` passes.
