@@ -6,7 +6,7 @@ argument-hint: "[triage|debug|workload|explain-workload|launch|properties] <prom
 
 # Antithesis
 
-Plugin version: `0.2.4`
+Plugin version: `0.3.0`
 
 ## Before starting
 
