@@ -19,6 +19,17 @@ Generally, you'll want to include a prompt of the form "Use Antithesis to test t
 - Replit: [docs/replit.md](docs/replit.md)
 - Cursor: [docs/cursor.md](docs/cursor.md)
 
+## Update
+
+At the start of a task, the skill fetches the plugin's version on `main` from `raw.githubusercontent.com`, and tells you when a newer one is out. It sends nothing else. To turn the check off, set `ANTITHESIS_PLUGIN_NO_UPDATE_CHECK=1` in the agent's environment.
+
+To update, then restart the agent:
+
+- Claude Code: `claude plugin marketplace update antithesis`, then `claude plugin update antithesis@antithesis`
+- Codex: `codex plugin marketplace upgrade antithesis`
+- GitHub Copilot CLI: `copilot plugin update antithesis`
+- Devin, Replit and Cursor: reinstall the plugin, or refresh it from its repository, in the platform's settings.
+
 ## Prerequisites
 
 The Antithesis Plugin requires the following tools to be installed.

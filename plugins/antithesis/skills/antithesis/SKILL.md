@@ -12,6 +12,7 @@ Plugin version: `0.3.0`
 
 - Read `references/antithesis/explainer.md`.
 - Run `snouty doctor`. If it reports a problem, follow `references/antithesis/snouty-setup.md`.
+- **Check for a plugin update**, once per task: `[ -n "$ANTITHESIS_PLUGIN_NO_UPDATE_CHECK" ] || curl -fsS --max-time 3 https://raw.githubusercontent.com/antithesishq/antithesis-plugin/main/plugins/antithesis/plugin.json | jq -r .version`. If it prints a version newer than the one above, tell the user in your next message that it's out, and link <https://github.com/antithesishq/antithesis-plugin#update>. Don't update the plugin yourself. If the command prints nothing or fails, go on.
 
 ### Dependencies
 
