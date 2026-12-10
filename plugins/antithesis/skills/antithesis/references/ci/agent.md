@@ -5,7 +5,7 @@ The triage agent is a coding agent, run headless with the Antithesis plugin inst
 ## When it runs
 
 - **After a short run,** such as a pull request or daytime run, in the job that launched it: wait with `snouty runs wait`, then start the agent.
-- **After a long run,** such as the nightly run, in a sweep job scheduled after the run should end, since a CI job's time limit can be shorter than the run. The sweep lists the scheduled runs that ended since its last pass, with `snouty runs list --json --created-after`, filtered by test name, and starts the agent for each it hasn't triaged. Keep the list of triaged run IDs where the next sweep can read it, such as a CI cache or artifact.
+- **After a long run,** such as the nightly run, in a sweep job scheduled after the run should end, since a CI job's time limit can be shorter than the run. The sweep lists the scheduled runs with `snouty runs list --json --created-after`, from its last pass minus the longest run's duration, filtered by source, launcher and test name, and starts the agent for each that has ended and that it hasn't triaged. Keep the list of triaged run IDs where the next sweep can read it, such as a CI cache or artifact.
 
 ## What it decides
 

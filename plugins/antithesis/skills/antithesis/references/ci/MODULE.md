@@ -24,9 +24,9 @@ Then ask the user, in one message, for what the project doesn't say: the monthly
 
 ## Pull request gate
 
-- **Opt in per pull request,** with a label, such as `antithesis`, or a comment command. Never launch for every pull request. A pull request from a fork gets no secrets: skip it.
+- **Opt in per pull request,** with a label, such as `antithesis`, or a comment command. Never launch for every pull request. Skip a pull request whose head repository isn't the base repository, whatever the trigger: a comment or `pull_request_target` trigger runs with the repository's secrets even for a fork, so never build a fork's code in a job that holds them.
 - **Gate only the pull requests that opted in.** A required check that never reports blocks every pull request, so make the required check a job that always runs: it passes at once without the opt-in, and with it, launches, waits with `snouty runs wait`, and passes or fails on the result. For a merge queue, run the gate in the queue for the pull requests that opted in.
-- **Fail on what the pull request introduced.** Fail the gate on a property that fails in the pull request's run but passed in the latest completed run on its base branch, which is the latest completed run whose `antithesis.source` parameter is that branch, from `snouty runs list --json`. A property that already fails on the base branch is the schedule's concern, not the pull request's. For the same reason, don't make the commit status that `ANTITHESIS_GITHUB_TOKEN` posts a required check: it fails on any failing property.
+- **Fail on what the pull request introduced.** Fail the gate on each property that fails in the pull request's run, unless it also failed in a recent run on the base branch: the scheduled runs from `snouty runs list --json` with that branch's source and test names, over the last day and the latest nightly run. A property with no failure there fails the gate, a new one too. A property that already fails on the base branch, even rarely, is the schedule's concern, not the pull request's. For the same reason, don't make the commit status that `ANTITHESIS_GITHUB_TOKEN` posts a required check: it fails on any failing property.
 - **Keep it short.** Use a budget that finishes in about 30 minutes, such as 24 compute hours on `standard`; see `--max-compute-hours` and `--performance-tier` in `snouty launch --help`.
 - **Run the latest commit.** On a push to an opted-in pull request, cancel the old run with `snouty runs cancel` and launch again.
 - **Leave history alone.** Never pass `--source` on a pull request run.
@@ -35,16 +35,16 @@ Then ask the user, in one message, for what the project doesn't say: the monthly
 ## Integration branch schedule
 
 - **Run short and often during working hours,** such as every two to three hours from the start to the end of the team's day, when most changes land. Each run catches a regression within a few commits of the change that caused it. Skip a run when the branch has no new commit since the last one.
-- **Run long at least once a night,** with the largest budget the user allows, so it explores far more than the daytime runs. Auto-triage it, and file its new findings.
-- **Pass `--source <branch>`** on every scheduled run, so property history and the pull request gate's comparison have a baseline per branch.
+- **Run long at least once a night,** with the largest budget the monthly budget allows, so it explores far more than the daytime runs. Auto-triage it, and file its new findings.
+- **Pass `--source <repo>/<workload>/<branch>`** on every scheduled run, so property history and the pull request gate's comparison have a baseline per branch. A tenant can hold several projects, so keep sources and test names unique to the project, and select runs by source, launcher and test name, never by source alone.
 - **Never overlap runs on one branch.** If the last run is still going at the next slot, skip the slot.
-- **Name the runs** with `--test-name`, such as `main-daytime` and `main-nightly`, so the triage agent and people can tell them apart in `snouty runs list`.
+- **Name the runs** with `--test-name`, such as `<repo>/<workload>/main-daytime` and `<repo>/<workload>/main-nightly`, so the triage agent and people can tell them apart in `snouty runs list`.
 
 When a property starts failing, the run before it on the same source passed: the commits between their `vcs.version_id` parameters hold the likely cause. The triage agent narrows it there first.
 
 ## Compute
 
-Size each piece's budget so the total fits the user's monthly budget, and tell them the expected monthly spend: runs per day times compute hours per run, plus an estimate of pull request runs and the triage agent's debugging sessions. Check it against `snouty runs usage --rollup week` after the first week.
+The task's 300 compute hour default in `SKILL.md` doesn't cover recurring runs. Don't enable a schedule until the user sets a monthly budget. Size each piece's budget so the total fits it, and tell them the expected monthly spend: runs per day times compute hours per run, plus an estimate of pull request runs and the triage agent's debugging sessions. Check it against `snouty runs usage --rollup week` after the first week.
 
 ## Verify
 
