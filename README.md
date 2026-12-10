@@ -49,6 +49,7 @@ Or prompt the agent with one of the tasks directly:
 - Launch workload W
 - Triage test run R
 - Root cause failure F
+- Run workload W in CI: a gate on the pull requests that opt in, scheduled runs on `main`, and an agent that triages each run
 
 The skill is designed to be composable, so feel free to ask your agent to chain multiple things together:
 

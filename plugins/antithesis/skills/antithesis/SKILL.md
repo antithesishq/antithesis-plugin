@@ -1,7 +1,7 @@
 ---
 name: antithesis
 description: Entry point to Antithesis. Use for any task that involves Antithesis.
-argument-hint: "[triage|debug|workload|launch|properties] <prompt>"
+argument-hint: "[triage|debug|workload|launch|properties|ci] <prompt>"
 ---
 
 # Antithesis
@@ -36,6 +36,7 @@ If the first argument names a module, or the request text does, as `/antithesis 
 | `workload`   | `references/workload/MODULE.md`   | Building or iterating on a workload.                          |
 | `launch`     | `references/launch/MODULE.md`     | Launching a new run of a workload with `snouty launch`.       |
 | `properties` | `references/properties/MODULE.md` | Importing the SUT's guarantees or defining a new one.         |
+| `ci`         | `references/ci/MODULE.md`         | Running Antithesis in CI, on pull requests and a schedule.    |
 
 Otherwise the request is a free-form prompt: read `references/workflows/MODULE.md`, and derive a workflow from it.
 
