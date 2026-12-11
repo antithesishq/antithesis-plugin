@@ -28,7 +28,10 @@ SUMS = "SHA256SUMS"
 
 
 def tracked_files() -> list[str]:
-    """Each file git tracks under PLUGIN, as a path relative to it, sorted."""
+    """Each file git tracks under PLUGIN that the work tree has, as a path relative to it, sorted.
+
+    A tracked file deleted without `git rm` is left out, as a commit of the deletion would.
+    """
     out = subprocess.run(
         ["git", "ls-files", "-z", "--", PLUGIN.relative_to(ROOT).as_posix()],
         cwd=ROOT,
@@ -37,7 +40,7 @@ def tracked_files() -> list[str]:
         text=True,
     ).stdout
     plugin = PLUGIN.relative_to(ROOT).as_posix() + "/"
-    return sorted(path.removeprefix(plugin) for path in out.split("\0") if path)
+    return sorted(path.removeprefix(plugin) for path in out.split("\0") if path and (ROOT / path).is_file())
 
 
 def package(out: Path) -> None:
