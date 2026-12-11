@@ -27,7 +27,7 @@ Antithesis is a simulation platform for finding bugs that traditional testing mi
 
 ## Test runs
 
-A launcher starts a test run. It deploys the Config image to the Antithesis fuzzer, which sets up the SUT and Workload and searches for property counterexamples, generating a multiverse.
+A launcher starts a test run. It deploys the Config image to the Antithesis fuzzer, which sets up the SUT and Workload and searches for property counterexamples, generating a multiverse. It searches as a tree: it branches new timelines from moments that reached something new, such as unseen code or an exploration assertion, so one timeline that reaches a rare state lets many more explore from it.
 
 Every tenant has two default launchers: `basic_test` and `basic_k8s_test`. Tenants may have additional launchers.
 
