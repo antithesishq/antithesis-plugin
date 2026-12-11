@@ -19,6 +19,18 @@ Generally, you'll want to include a prompt of the form "Use Antithesis to test t
 - Replit: [docs/replit.md](docs/replit.md)
 - Cursor: [docs/cursor.md](docs/cursor.md)
 
+## Update
+
+At the start of a task, the skill runs `snouty plugin version`, which asks GitHub for the latest release of the plugin, and tells you when a newer one is out. To turn the check off, set `ANTITHESIS_PLUGIN_NO_UPDATE_CHECK=1` in the agent's environment.
+
+To update, then restart the agent:
+
+- Claude Code: `claude plugin marketplace update antithesis`, then `claude plugin update antithesis@antithesis`
+- Codex: `codex plugin marketplace upgrade antithesis`
+- GitHub Copilot CLI: `copilot plugin update antithesis`
+- Any agent that loads plugins from a directory: `snouty plugin install --target <dir>` installs or updates the plugin in `<dir>/antithesis`. See `snouty plugin install --help`.
+- Devin, Replit and Cursor: reinstall the plugin, or refresh it from its repository, in the platform's settings.
+
 ## Prerequisites
 
 The Antithesis Plugin requires the following tools to be installed.
