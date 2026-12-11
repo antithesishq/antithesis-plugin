@@ -21,6 +21,7 @@ The SUT and the driver are built with Antithesis coverage instrumentation, where
 ## Steps
 
 - **Map what the workload must reach.** Follow `references/workload/surface.md`.
+- **Design for the search:** which dimensions the driver draws, which states to mark, and how big the deployment is. Follow `references/workload/exploration.md`.
 - **Pick the patterns.** Read `references/patterns/MODULE.md`, and adopt only the patterns whose conditions hold for this system. By default, adopt none.
 - **Pick the driver's language.** Follow "Pick the driver's language" in `references/workload/languages.md`.
 - **Pick the model.** For every in-scope item, decide what the driver must record so an assertion can judge each response.
@@ -31,4 +32,4 @@ The SUT and the driver are built with Antithesis coverage instrumentation, where
 - **Build and validate.** Build the images, run the instrumentation checks, then run `snouty validate <config_dir>`. Commit every file the images build from, and check `git status --ignored`, since ignore rules can drop harness files.
 - **Iterate locally** on coverage and the exploration assertions (`references/properties/assertions.md`). Follow `references/workload/local-loop.md`.
 - **Iterate on Antithesis runs** until a 24-compute-hour run passes its checks. Follow `references/workload/run-loop.md`.
-- **Update the README and scripts, and report to the user,** including the driver's language, which patterns you adopted and why, and any step you skipped or changed, and why.
+- **Update the README and scripts, and report to the user,** including the driver's language, which patterns you adopted and why, the dimensions the driver draws and the ones the deployment fixes, and any step you skipped or changed, and why.

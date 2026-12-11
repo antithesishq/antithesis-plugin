@@ -19,6 +19,7 @@ Iterating closes gaps between what the workload reaches and what it should, with
 - **The surface:** each in-scope item from `references/workload/surface.md` that the workload never exercises.
 - **Recent runs,** read with the triage module: failing properties, unreached assertions, slow setup.
 - **Coverage:** the system's code that a local loop, run before any change, never reaches.
+- **The design:** each question in "Questions to ask" in `references/workload/exploration.md` that the workload has no answer to, such as a contested state that no assertion marks.
 
 Fix workload bugs first, then the gaps real clients depend on most.
 
