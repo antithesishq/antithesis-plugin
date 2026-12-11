@@ -75,7 +75,7 @@ Exploration assertions on the rules mark what's worth reaching, such as a read t
 
 ## Guiding exploration
 
-Add exploration assertions to the driver, following "Exploration assertions" in `references/properties/assertions.md`. Draw the dimensions of the environment that `references/workload/exploration.md` picked, such as which zone a client claims, in rules, and mark each value that matters.
+Add exploration assertions to the driver, following "Exploration assertions" in `references/properties/assertions.md`. Draw the dimensions of the environment that `references/workload/exploration.md` picked, such as which zone a client claims, in rules.
 
 ## Choosing how often things happen
 
