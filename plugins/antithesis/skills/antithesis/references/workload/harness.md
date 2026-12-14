@@ -30,7 +30,7 @@ The driver has no healthcheck, and depends on nothing: its own waits ("Starting 
 
 ## The driver container
 
-Build the driver into its own image, and add it to `docker-compose.yaml` as a service named `driver`. The driver program is the container's main process (`references/workload/driver.md`). Give it no `restart:` policy: an eventually ends its timeline by exiting the driver with status 0.
+Build the driver into its own image, and add it to `docker-compose.yaml` as a service named `driver`. The driver program is the container's main process (`references/workload/driver.md`). Give it no `restart:` policy: the driver can end its timeline by exiting ("Quiescent checks" in `references/workload/driver.md`).
 
 ```yaml
 driver:
@@ -69,9 +69,10 @@ The driver image's test template, `/opt/antithesis/test/v1/main/`, holds exactly
 ```sh
 #!/bin/sh
 touch /workload-active
+until [ -e /timeline-ready ]; do sleep 0.1; done
 ```
 
-Antithesis runs the first command once at the start of every timeline, after setup complete and the root snapshot, in the container that holds it. So the file appears exactly when fuzzing starts, and every timeline starts from a snapshot without it.
+Antithesis runs the first command once at the start of every timeline, after setup complete and the root snapshot, in the container that holds it, and starts faults and other test commands only once it exits. So `/workload-active` appears exactly when timeline setup starts, every timeline starts from a snapshot without it, and waiting for the driver's `/timeline-ready` keeps faults off until the driver's timeline setup ends ("Starting up" in `references/workload/driver.md`).
 
 `driver/serial_driver_wait`:
 
