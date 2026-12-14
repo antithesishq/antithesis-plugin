@@ -1,6 +1,6 @@
 # Design for the search
 
-Antithesis searches as a tree ("Test runs" in `references/antithesis/explainer.md`). A bug that needs two independent 1-in-1,000 events costs about a thousand timelines to find the first event, and another thousand to find the second.
+Antithesis searches as a tree ("Test runs" in `references/antithesis/explainer.md`). A bug that needs two independent 1-in-1,000 events costs about a thousand timelines to find the first event, and another thousand to find the second, but only if Antithesis sees the first before the second is decided. If both are decided before either shows, it can still take a million. So mark each step toward a rare state as it happens, not only the final state.
 
 A timeline inherits every choice made before the moment it branched from. Choices split the multiverse into subtrees, one per outcome, and Antithesis automatically spends effort on whichever subtree looks most promising based on behaviors, instrumentation, and coverage.
 
@@ -21,8 +21,8 @@ Ask these after you map the surface (`references/workload/surface.md`), and agai
 - **How long does a choice hold?** A choice drawn per request puts the system in that state for one request. A choice held for a stretch, then redrawn by a rule, gives the branches below it time to explore faults and interleavings in that state. Per-request draws give breadth and held ones give depth. hegel's swarm testing holds rule subsets this way ("Choosing how often things happen" in `references/workload/driver.md`).
 - **Are the states that matter reachable at non-negligible odds?** Such as two clients consuming the same channel on the same node, a message redelivered through a different client, or concurrent writes to one node where one has an unknown outcome. When one needs several independent draws to coincide, raise its odds, such as with fewer shared keys, or a rule that acts on what another client is using.
 - **Is each one marked?** Such states often run no code that other states don't, so coverage can't tell them apart. An `assert_sometimes` on each, in the driver or the SUT, lets Antithesis branch from it, and shows whether a run reached it. Mark each value of a drawn dimension that matters, too.
-- **Does the deployment have enough containers?** Ask this last. Add one when a state needs more actors than exist, such as a quorum that survives two failed nodes, or more fault domains: a container is one, so a node sees as many distinct network fault patterns as there are containers talking to it. State the reason.
+- **Does the deployment have enough containers?** Ask this last. Add one when a state needs more actors than exist, such as a quorum that survives two failed nodes, or more fault domains: a node sees as many distinct network fault patterns as there are faultable nodes talking to it. A node is a container in Docker Compose or a pod in Kubernetes, and a fault-excluded one, such as the driver, adds none ("Scope" in `references/antithesis/faults.md`, and "Excluding containers" in `references/antithesis/faults.md`). State the reason.
 
 ## Record the design
 
-In the README and the report, list the dimensions the driver draws, the ones fixed by the deployment, and why. Log each draw when it's made, so triage can see the layout a timeline had.
+In the README and the report, list the dimensions the driver draws, the ones fixed by the deployment, and why. Log each choice that holds for a stretch when it's made, so triage can see the layout a timeline had. Put a per-request choice in the details of the assertions it affects instead, so logs stay small.
