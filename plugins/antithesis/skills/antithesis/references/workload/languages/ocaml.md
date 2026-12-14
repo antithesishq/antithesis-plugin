@@ -2,7 +2,7 @@
 
 ## Antithesis SDK
 
-- **Packages:** `antithesis`, the library, and `ppx_antithesis`, its syntax, on opam. They need OCaml 5.1 or later. Add `antithesis` to the dune stanza's `libraries`, and `(preprocess (pps ppx_antithesis))`.
+- **Packages:** `antithesis`, the library, and `ppx_antithesis`, its syntax, on opam. They need OCaml 5.1 or later. Add `antithesis` to the dune stanza's `libraries`, and `ppx_antithesis` to its `pps` list, as `(preprocess (pps ppx_hegel_test ppx_antithesis))`: a stanza takes one `preprocess` field.
 - **Latest version:** `opam update && opam show antithesis -f version`. If opam doesn't list it, pin both packages to the newest tag from `git ls-remote --tags https://github.com/antithesishq/antithesis-sdk-ocaml`: `opam pin add -y antithesis https://github.com/antithesishq/antithesis-sdk-ocaml.git#<tag>`, and the same for `ppx_antithesis`.
 - **Reference:** the README and the `.mli` files under `src/` at that tag, from `github.com/antithesishq/antithesis-sdk-ocaml`.
 - **Init:** none.
