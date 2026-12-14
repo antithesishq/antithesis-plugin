@@ -2,7 +2,13 @@
 
 ## Antithesis SDK
 
-None. Write assertions and setup complete as JSON lines, following `references/workload/languages/fallback.md`. Put that in one small module, with a function for each assertion type the code uses.
+- **Packages:** `antithesis`, the library, and `ppx_antithesis`, its syntax, on opam. They need OCaml 5.1 or later. Add `antithesis` to the dune stanza's `libraries`, and `(preprocess (pps ppx_antithesis))`.
+- **Latest version:** `opam update && opam show antithesis -f version`. If opam doesn't list it, pin both packages to the newest tag from `git ls-remote --tags https://github.com/antithesishq/antithesis-sdk-ocaml`: `opam pin add -y antithesis https://github.com/antithesishq/antithesis-sdk-ocaml.git#<tag>`, and the same for `ppx_antithesis`.
+- **Reference:** the README and the `.mli` files under `src/` at that tag, from `github.com/antithesishq/antithesis-sdk-ocaml`.
+- **Init:** none.
+- **Setup complete:** `[%antithesis.setup_complete]`.
+- **Assertions:** ppx extensions, such as `[%antithesis.always cond "message"]`, `[%antithesis.sometimes ...]`, `[%antithesis.reachable "message"]` and `[%antithesis.guidance.sometimes ((x : int) > 10) "message"]`. Details are a typed record at the end, as `{ n : int }`.
+- **Cataloging:** the ppx catalogs each assertion when its module is initialized, so one that's never reached still fails. Write assertions with the ppx, not by hand with `Antithesis.Assertion`, which needs its own `declare` call to be cataloged.
 
 ## Instrumentation
 
