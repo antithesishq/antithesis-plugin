@@ -42,7 +42,7 @@ If setup complete never arrives, the driver stopped in its startup. `docker comp
 
 - **Startup.** `the workload starts` was reached.
 - **Actions.** Every action reaches its intended outcome sometimes, and none is routinely slow.
-- **Assertions.** Only `assert_sometimes` and `assert_reachable` assertions on situations or code that need faults are unmet, which is expected without faults. This lists every assertion that would fail in a run:
+- **Assertions.** Only `assert_sometimes` and `assert_reachable` assertions on situations or code that need faults are unmet, which is expected without faults, and those on values of a choice drawn once in timeline setup: one local run has one timeline, so it reaches one value of each. Check those in the Antithesis runs. This lists every assertion that would fail in a run:
 
   ```bash
   jq -rs '[.[].antithesis_assert // empty] | group_by(.message)[]

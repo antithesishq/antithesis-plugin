@@ -15,7 +15,7 @@ This page describes the driver in hegel's terms, which every language shares. Th
 - **Report setup complete** with the SDK's lifecycle call. Antithesis takes the first setup complete from any process, so remove any other reporter, such as one in the system's containers.
 - **Wait for `/workload-active`,** polling every 100 ms; this wait is outside the state machine, so a sleep loop is fine. The driver container's `first_` command creates it when timeline setup starts (`references/workload/harness.md`).
 - **Run timeline setup, if any:** draw the choices that hold for the timeline from hegel, such as each client's zone (`references/workload/exploration.md`), apply them, and log each.
-- **Create `/timeline-ready`.** The `first_` command exits when it appears, and faults start.
+- **Create `/timeline-ready`.** The `first_` command sees it within 100 ms and exits, and faults start.
 - **Mark the start** with a `assert_reachable` assertion, "the workload starts".
 - **Run the state machine** forever.
 
