@@ -8,7 +8,7 @@ This module checks how the workload spends a run's compute: CPU, log volume, mem
 
 - **Read the efficiency properties** with `snouty runs properties <run_id> --detail --name <name>`, for each of `Virtual time per wall time`, `Test ran with full parallelism`, `Peak memory usage`, `Customer output volume` and `Logging output was limited`. They report values, not moments (`references/triage/properties.md`).
 - **Classify the workload** as "Classify it" in `references/workload/existing.md` says, and list its containers, or pods on Kubernetes, from its deployment. The checks on the driver apply only to a hegel driver workload.
-- **Sample a moment deep in a timeline.** Pick a moment of the run at a vtime well past the workload's start, such as a sampled example of an action's exploration assertion. Choose a run to execute in as `references/debug/MODULE.md` says. In the guest, without `--container`, run `top` over 30 s of vtime, with `--events` to also capture what every container logs meanwhile:
+- **Sample a moment deep in a timeline.** Pick a moment of the run at a vtime well past the workload's start, such as a sampled example of an action's exploration assertion. Execute in the run itself while it's ready, or in another ready run. If none is ready, skip the sample, and judge from the properties and counts alone: a debugging session costs more than a short run. In the guest, without `--container`, run `top` over 30 s of vtime, with `--events` to also capture what every container logs meanwhile:
 
   ```bash
   mkdir -p /tmp/healthcheck
