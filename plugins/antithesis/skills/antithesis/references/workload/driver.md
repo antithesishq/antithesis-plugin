@@ -13,7 +13,9 @@ This page describes the driver in hegel's terms, which every language shares. Th
 - **Run admin setup, if any:** creating the cluster, a schema, users, buckets or topics, when that's easier here than in the system's containers. Retry each until it succeeds, and treat "already exists" as success, since a retried request may have taken effect.
 - **Wait until the system serves the workload's requests:** a read answers, the cluster has a leader, all members joined.
 - **Report setup complete** with the SDK's lifecycle call. Antithesis takes the first setup complete from any process, so remove any other reporter, such as one in the system's containers.
-- **Wait for `/workload-active`,** polling every 100 ms; this wait is outside the state machine, so a sleep loop is fine. The driver container's `first_` command creates it (`references/workload/harness.md`).
+- **Wait for `/workload-active`,** polling every 100 ms; this wait is outside the state machine, so a sleep loop is fine. The driver container's `first_` command creates it when timeline setup starts (`references/workload/harness.md`).
+- **Run timeline setup, if any:** draw the choices that hold for the timeline from hegel, such as each client's zone (`references/workload/exploration.md`), apply them, and log each.
+- **Create `/timeline-ready`.** The `first_` command exits when it appears, and faults start.
 - **Mark the start** with a `assert_reachable` assertion, "the workload starts".
 - **Run the state machine** forever.
 
@@ -21,7 +23,9 @@ A pattern you adopted (`references/patterns/MODULE.md`) may add to these steps.
 
 The two waits and the admin setup between them retry rather than sleep a fixed time, and print what they're waiting for, or why a request failed, whenever that changes, so a setup timeout shows where it stopped without flooding the log. They have no deadline of their own: `--setup-timeout` bounds them in Antithesis, and `snouty validate --timeout` locally. They count toward setup time.
 
-Nothing before "Run the state machine" draws from hegel: every timeline branches from a snapshot taken during the wait for `/workload-active`, so all randomness comes after it.
+The steps up to setup complete are run setup, and the rest are timeline setup (`references/antithesis/explainer.md`). Nothing before the wait for `/workload-active` draws from hegel: every timeline branches from a snapshot taken during that wait, so a draw before it would be the same in every timeline.
+
+Timeline setup runs without faults, once per timeline, so keep it short, and keep what faults should hit, such as a client's first requests, for the state machine. Drawing a choice there holds it from the start of the timeline. A rule can redraw it later, under faults.
 
 ### Shared volumes for out-of-band facts
 
@@ -75,7 +79,7 @@ Exploration assertions on the rules mark what's worth reaching, such as a read t
 
 ## Guiding exploration
 
-Add exploration assertions to the driver, following "Exploration assertions" in `references/properties/assertions.md`. Draw the dimensions of the environment that `references/workload/exploration.md` picked, such as which zone a client claims, in rules.
+Add exploration assertions to the driver, following "Exploration assertions" in `references/properties/assertions.md`. Draw the dimensions of the environment that `references/workload/exploration.md` picked in timeline setup or in rules.
 
 ## Choosing how often things happen
 

@@ -18,14 +18,14 @@ In `docker-compose.coverage.yaml`, also set `ANTITHESIS_SDK_LOCAL_OUTPUT` on the
 
 If a quiescent check can end the timeline, also set the driver's variable that skips that part ("Quiescent checks" in `references/workload/driver.md`), so the driver doesn't exit partway through the run. The driver's SDK then writes its assertions and its setup-complete event, `{"antithesis_setup": {"status": "complete", ...}}`, to that file. If the SUT's code has assertions (`references/properties/assertions.md`), set it on each of those services too, as `/coverage/<service>/sdk.jsonl`, and copy each file out as `sdk-<service>.jsonl` next to the driver's.
 
-Nothing runs test commands locally, so run the driver's first command yourself right after `up`, which also checks it. Running it before setup complete is fine.
+Nothing runs test commands locally, so run the driver's first command yourself right after `up`, which also checks it. Running it before setup complete is fine: it returns once the driver ends timeline setup.
 
 Start the coverage build from scratch, wait for setup complete, let the workload run for a few minutes, then stop the system. Run it as one command, since `COMPOSE_FILE` applies only within it:
 
 ```bash
 export COMPOSE_FILE=docker-compose.yaml:docker-compose.coverage.yaml
 docker compose down -v && docker compose up -d --build &&
-docker compose exec -T driver /opt/antithesis/test/v1/main/first_start_workload &&
+timeout 600 docker compose exec -T driver /opt/antithesis/test/v1/main/first_start_workload &&
 timeout 600 sh -c 'until docker compose exec -T driver grep -qs antithesis_setup /tmp/sdk.jsonl; do sleep 5; done' &&
 sleep 300
 docker compose cp driver:/tmp/sdk.jsonl .

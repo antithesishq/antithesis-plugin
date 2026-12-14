@@ -87,7 +87,7 @@ record(line):
       assert_sometimes_greater_than the leader's commit minus the furthest-behind node's, 10
 ```
 
-The exploration assertions wait for the `active` flag, set once `main` sees `/workload-active`, so that setup can't satisfy them. No one node sees these states: a deposed leader doesn't know about the new one, and a partitioned follower doesn't hear the leader's commit.
+The exploration assertions wait for the `active` flag, set once `main` creates `/timeline-ready`, so that run setup and timeline setup can't satisfy them. No one node sees these states: a deposed leader doesn't know about the new one, and a partitioned follower doesn't hear the leader's commit.
 
 `the driver receives every forwarded log line` fails when a queue or buffer overflowed, or the forwarder dropped a line too long for a datagram. That is a problem in the workload, not the system: forward fewer lines, make processing cheaper, or increase buffer size.
 
