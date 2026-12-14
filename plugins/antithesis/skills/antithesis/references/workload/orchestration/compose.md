@@ -59,7 +59,7 @@ Run the loop as one command, since `COMPOSE_FILE` applies only within it:
 ```bash
 export COMPOSE_FILE=docker-compose.yaml:docker-compose.coverage.yaml
 docker compose down -v && docker compose up -d --build &&
-docker compose exec -T driver /opt/antithesis/test/v1/main/first_start_workload &&
+timeout 600 docker compose exec -T driver /opt/antithesis/test/v1/main/first_start_workload &&
 timeout 600 sh -c 'until docker compose exec -T driver grep -qs antithesis_setup /tmp/sdk.jsonl; do sleep 5; done' &&
 sleep 300
 docker compose cp driver:/tmp/sdk.jsonl .

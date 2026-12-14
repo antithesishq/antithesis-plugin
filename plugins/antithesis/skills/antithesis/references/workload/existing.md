@@ -19,6 +19,7 @@ Iterating closes gaps between what the workload reaches and what it should, with
 - **The surface:** each in-scope item from `references/workload/surface.md` that the workload never exercises.
 - **Recent runs,** read with the triage module: failing properties, unreached assertions, slow setup.
 - **Coverage:** the system's code that a local loop, run before any change, never reaches.
+- **The design:** each question in "Questions to ask" in `references/workload/exploration.md`.
 
 Fix workload bugs first, then the gaps real clients depend on most.
 
@@ -42,7 +43,7 @@ Don't translate the old workload command by command. Build a new one:
 
 - **Learn the SUT,** with `references/workload/surface.md`.
 - **Learn the old workload:** what it aims to test, its setup, and what each test command does and asserts. Read each command by its type:
-  - `first_`: setup every timeline needs, run without faults. Decide whether it's something to test or vary per timeline, or fixed setup that belongs before setup complete.
+  - `first_`: setup every timeline needs, run without faults. Decide whether it's something to test, something to vary per timeline in the driver's timeline setup, or fixed setup that belongs in run setup.
   - `parallel_driver_`: the actions clients take concurrently, the core of what to exercise.
   - `serial_driver_`: actions that need the system to themselves.
   - `singleton_driver_`: a whole scenario, once per timeline, often an existing test. One that wraps a unit or integration test framework may not port at all.

@@ -12,7 +12,7 @@ Build each service as "Local coverage" in `references/workload/languages/<langua
 
 In the coverage variant, also set `ANTITHESIS_SDK_LOCAL_OUTPUT` on the driver, and, if a quiescent check can end the timeline, the driver's variable that skips that part ("Quiescent checks" in `references/workload/driver.md`), so the driver doesn't exit partway through the run. The driver's SDK then writes its assertions and its setup-complete event, `{"antithesis_setup": {"status": "complete", ...}}`, to that file. If the SUT's code has assertions (`references/properties/assertions.md`), set the variable on each of those services too, as `/coverage/<service>/sdk.jsonl`, and copy each file out as `sdk-<service>.jsonl` next to the driver's.
 
-Nothing runs test commands locally, so run the driver's first command yourself right after the deployment starts, which also checks it. Running it before setup complete is fine.
+Nothing runs test commands locally, so run the driver's first command yourself right after the deployment starts, which also checks it. Running it before setup complete is fine: it returns once the driver ends timeline setup.
 
 Start the coverage build from scratch, wait for setup complete, let the workload run for a few minutes, copy out the `sdk.jsonl` files, then stop the system. Copy each run's logs and `sdk.jsonl` files into a fresh directory, outside the config directory, so a run never overwrites the last one's evidence or ends up in the config image.
 
@@ -22,7 +22,7 @@ If setup complete never arrives, the driver stopped in its startup. Its logs sho
 
 - **Startup.** `the workload starts` was reached.
 - **Actions.** Every action reaches its intended outcome sometimes, and none is routinely slow.
-- **Assertions.** Only `assert_sometimes` and `assert_reachable` assertions on situations or code that need faults are unmet, which is expected without faults. This lists every assertion that would fail in a run:
+- **Assertions.** Only `assert_sometimes` and `assert_reachable` assertions on situations or code that need faults are unmet, which is expected without faults, and those on values of a choice drawn once in timeline setup: one local run has one timeline, so it reaches one value of each. Check those in the Antithesis runs. This lists every assertion that would fail in a run:
 
   ```bash
   jq -rs '[.[].antithesis_assert // empty] | group_by(.message)[]

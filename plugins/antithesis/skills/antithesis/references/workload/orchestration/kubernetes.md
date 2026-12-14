@@ -72,7 +72,7 @@ k3d cluster delete antithesis-<workload>; k3d cluster create antithesis-<workloa
 k3d kubeconfig write antithesis-<workload> --output "$KUBECONFIG" &&
 k3d image import -c antithesis-<workload> <every image the overlay names> &&
 kubectl kustomize --load-restrictor LoadRestrictionsNone coverage | kapp deploy -n default -a <workload> -f - --yes &&
-kubectl -n <namespace> exec driver -- /opt/antithesis/test/v1/main/first_start_workload &&
+timeout 600 kubectl -n <namespace> exec driver -- /opt/antithesis/test/v1/main/first_start_workload &&
 timeout 600 sh -c 'until kubectl -n <namespace> exec <a pod that mounts the claim> -- grep -qs antithesis_setup /coverage/driver/sdk.jsonl; do sleep 5; done' &&
 sleep 300 &&
 # Stop the system gracefully. Only with an operator: stop it first, so it can't scale the SUT back up.

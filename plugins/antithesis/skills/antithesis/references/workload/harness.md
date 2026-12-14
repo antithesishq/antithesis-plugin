@@ -27,9 +27,10 @@ The driver image's test template, `/opt/antithesis/test/v1/main/`, holds exactly
 ```sh
 #!/bin/sh
 touch /workload-active
+until [ -e /timeline-ready ]; do sleep 0.1; done
 ```
 
-Antithesis runs the first command once at the start of every timeline, after setup complete and the root snapshot, in the container that holds it. So the file appears exactly when fuzzing starts, and every timeline starts from a snapshot without it.
+Antithesis runs the first command once at the start of every timeline, after setup complete and the root snapshot, in the container that holds it, and starts faults and other test commands only once it exits. So `/workload-active` appears exactly when timeline setup starts, every timeline starts from a snapshot without it, and waiting for the driver's `/timeline-ready` keeps faults off until the driver's timeline setup ends ("Starting up" in `references/workload/driver.md`).
 
 `driver/serial_driver_wait`:
 
