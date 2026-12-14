@@ -22,12 +22,13 @@ Antithesis is a simulation platform for finding bugs that traditional testing mi
 - **Assertion**: An Antithesis SDK call, placed in the workload or the SUT. The default properties named after each assertion type (`Always`, `Sometimes`, `Reachable`, ...) judge each assertion's events on their own, and report the result as that assertion's property: for example, `Always` passes for an assertion that is hit at least once and true on every hit. A failing SDK assertion doesn't stop the program.
 - **Guarantee**: Something the SUT promises, such as "acknowledged writes are never lost". The properties module implements guarantees using one or more assertions, so it shows up in a run as one or more properties.
 - **Test command**: An executable that Antithesis runs in a container, found under `/opt/antithesis/test/v1/<test>/`. Its name prefix sets when it runs; a `first_` command runs once at the start of every timeline.
-- **Setup**: The start of a run, when the SUT and workload are deployed and made ready. It ends when the workload reports **setup complete**; Antithesis then snapshots the system, and every timeline starts from that snapshot.
+- **Run setup**: The start of a run, when the SUT and workload are deployed and made ready, like a test suite's setup. It ends when the workload reports **setup complete**; Antithesis then snapshots the system, and every timeline starts from that snapshot, so everything run setup does or decides is shared by every timeline.
+- **Timeline setup**: The start of each timeline, like a test case's setup: from when its `first_` command starts until it exits. Antithesis injects no faults and runs no other test command until then. Random choices made here differ between timelines.
 - **Config image**: A Docker image with the Docker Compose file or Kubernetes manifests that run the SUT and workload.
 
 ## Test runs
 
-A launcher starts a test run. It deploys the Config image to the Antithesis fuzzer, which sets up the SUT and Workload and searches for property counterexamples, generating a multiverse.
+A launcher starts a test run. It deploys the Config image to the Antithesis fuzzer, which sets up the SUT and Workload and searches for property counterexamples, generating a multiverse. It searches as a tree: it branches new timelines from moments that reached something new, such as unseen code or an exploration assertion, so one timeline that reaches a rare state lets many more explore from it.
 
 Every tenant has two default launchers: `basic_test` and `basic_k8s_test`. Tenants may have additional launchers.
 

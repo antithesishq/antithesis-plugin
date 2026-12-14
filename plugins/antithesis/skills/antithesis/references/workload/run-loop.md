@@ -6,7 +6,7 @@ Start with a short run, `--max-compute-hours 12` on the standard tier. As the wo
 
 ## Keep setup fast
 
-Setup is everything before setup complete: the deployment booting and the driver's startup, including any admin setup. Every run spends it before fuzzing.
+Run setup is everything before setup complete: the deployment booting and the driver's startup, including any admin setup. Every run spends it before fuzzing, and every timeline spends the driver's timeline setup.
 
 If a run fails because the driver didn't report setup complete within `--setup-timeout`, fix the slow setup, following the timeout rule in `references/launch/MODULE.md`. The driver's output in the run's logs shows what it was still waiting for. A setup slower than 10 minutes fails a default property even when the timeout allows it.
 
