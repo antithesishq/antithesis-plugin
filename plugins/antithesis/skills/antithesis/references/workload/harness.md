@@ -4,7 +4,7 @@
 
 ## The driver container
 
-Build the driver into its own image, and add it to `docker-compose.yaml` as a service named `driver`. The driver program is the container's main process (`references/workload/driver.md`). Give it no `restart:` policy: an eventually ends its timeline by exiting the driver with status 0.
+Build the driver into its own image, and add it to `docker-compose.yaml` as a service named `driver`. The driver program is the container's main process (`references/workload/driver.md`). Give it no `restart:` policy: the driver can end its timeline by exiting ("Quiescent checks" in `references/workload/driver.md`).
 
 ```yaml
 driver:
@@ -28,29 +28,40 @@ FROM <Runtime image>
 COPY --from=build /out/driver /usr/local/bin/
 # Only for an instrumented driver:
 COPY --from=build /symbols /symbols
-COPY driver/first_start_workload /opt/antithesis/test/v1/main/
-RUN chmod 755 /opt/antithesis/test/v1/main/first_start_workload
+COPY driver/first_start_workload driver/serial_driver_wait /opt/antithesis/test/v1/main/
+RUN chmod 755 /opt/antithesis/test/v1/main/*
 CMD ["/usr/local/bin/driver"]
 ```
 
 ## The test template
 
-The driver image's test template, `/opt/antithesis/test/v1/main/`, holds exactly one test command, `first_start_workload`. No other container has a test template. The directory name `main` is the test name; any name works.
+The driver image's test template, `/opt/antithesis/test/v1/main/`, holds exactly two test commands, `first_start_workload` and `serial_driver_wait`. No other container has a test template. The directory name `main` is the test name; any name works.
 
 `driver/first_start_workload`:
 
 ```sh
 #!/bin/sh
 touch /workload-active
+until [ -e /timeline-ready ]; do sleep 0.1; done
 ```
 
-Antithesis runs the first command once at the start of every timeline, after setup complete and the root snapshot, in the container that holds it. So the file appears exactly when fuzzing starts, and every timeline starts from a snapshot without it.
+Antithesis runs the first command once at the start of every timeline, after setup complete and the root snapshot, in the container that holds it, and starts faults and other test commands only once it exits. So `/workload-active` appears exactly when timeline setup starts, every timeline starts from a snapshot without it, and waiting for the driver's `/timeline-ready` keeps faults off until the driver's timeline setup ends ("Starting up" in `references/workload/driver.md`).
+
+`driver/serial_driver_wait`:
+
+```sh
+#!/bin/sh
+sleep 30
+exit 0
+```
+
+This driver keeps the timeline running as long as Antithesis finds it interesting. Without it, most timelines stop after about 20 seconds of fuzzing.
 
 Test commands must be executable, which the Dockerfile's `chmod` ensures. `snouty validate` reports any that aren't.
 
 ## Shared volumes
 
-For out-of-band facts ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), mount one named volume in the node that writes and in the driver:
+Use a shared volume only when containers need to share files, such as for out-of-band facts ("Shared volumes for out-of-band facts" in `references/workload/driver.md`). Mount one named volume in the node that writes and in the driver:
 
 ```yaml
 kv1:
@@ -74,7 +85,22 @@ Launch every run of the workload with the `basic_test` launcher, unless the user
 
 `--fault-tolerance` picks the fault profile (`references/antithesis/faults.md`). `high_availability` kills, stops and partitions containers. Use `resilient` only for a system that isn't meant to survive losing a node or a partition, such as a single-node system; it pauses containers and degrades the network, but never kills or partitions them.
 
-`--fault-exclusions` is a regex matched against container names, so `^driver$` relies on the driver's `container_name: driver` (section 1); without it, Compose names the container `<project>-driver-1` and the regex matches nothing. Exclude only the driver.
+`--fault-exclusions` keeps the driver out of faults ("Excluding containers" in `references/antithesis/faults.md`). `^driver$` relies on the driver's `container_name: driver` ("The driver container"); without it, Compose names the container `<project>-driver-1`. On Kubernetes, match the driver's pod name, such as `^driver-0$` for a StatefulSet.
+
+Antithesis reports no list of excluded containers, so check the regex yourself. Before launching, it must print exactly the containers you mean to exclude:
+
+```bash
+docker compose -f config/docker-compose.yaml config --format json |
+  jq -r '.name as $p | .services | to_entries[] | .value.container_name // "\($p)-\(.key)-1"' |
+  grep -E '^driver$'
+```
+
+After a run, `snouty runs properties <run_id> --name "Containers joined" --detail` lists its containers. Count the fault events that name each one; an excluded container must count 0:
+
+```bash
+snouty runs search <run_id> --count 'filter(ev => ev.fault
+  && [ev.fault.affected_nodes, ev.fault.details?.partitions].flat(2).includes("driver"))'
+```
 
 ## Debug tools
 

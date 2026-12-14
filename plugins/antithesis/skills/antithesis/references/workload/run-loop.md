@@ -6,7 +6,7 @@ Start with a short run, `--max-compute-hours 12` on the standard tier. As the wo
 
 ## Keep setup fast
 
-Setup is everything before setup complete: the deployment booting and the driver's startup, including any admin setup. Every run spends it before fuzzing.
+Run setup is everything before setup complete: the deployment booting and the driver's startup, including any admin setup. Every run spends it before fuzzing, and every timeline spends the driver's timeline setup.
 
 If a run fails because the driver didn't report setup complete within `--setup-timeout`, fix the slow setup, following the timeout rule in `references/launch/MODULE.md`. The driver's output in the run's logs shows what it was still waiting for. A setup slower than 10 minutes fails a default property even when the timeout allows it.
 
@@ -16,7 +16,7 @@ Check them as they arrive, not once the run ends. A result that is final on an `
 
 - **Instrumentation.** Every component you instrumented is instrumented in the run: follow `references/triage/instrumentation.md`.
 - **The workload starts.** `the workload starts` passes. If it fails, the first command didn't run, or the driver didn't see `/workload-active`. `snouty runs events <run_id> first_start_workload` shows whether the first command ran.
-- **Behavior that needs faults.** The exploration assertions on situations and code that need faults, in the driver and in the SUT ("Exploration assertions" in `references/properties/assertions.md`), are reached, and eventuallys fire and find the system recovered.
+- **Behavior that needs faults.** The exploration assertions on situations and code that need faults, in the driver and in the SUT ("Exploration assertions" in `references/properties/assertions.md`), are reached, and quiescent checks run and find the system recovered.
 - **Patterns.** Each pattern you adopted passes its own run checks.
 - **Health.** `references/healthcheck/MODULE.md` finds no known issue.
 
