@@ -26,7 +26,7 @@ A service that needs a oneshot setup service's files ("Shared volumes for out-of
 
 ## Restarts
 
-Antithesis restarts a killed or stopped container after the time the fault chose. A `restart:` policy doesn't cut that short, since the policy doesn't apply to a container the fault injector stops or kills. Give a system service the policy it runs with in production, such as `restart: on-failure` for a node that exits on purpose when it falls out of sync and expects to be restarted: without one, it stays down, and that recovery goes untested. Give the driver none ("The driver container" in `references/workload/harness.md`).
+Antithesis restarts a killed or stopped container after the time the fault chose. A `restart:` policy doesn't cut that short, since the policy doesn't apply to a container the fault injector stops or kills. Give a system service a policy only when the system relies on one, such as `restart: on-failure` for a node that exits on purpose when it falls out of sync: without it, that node stays down, and its recovery goes untested. The policy also brings back a node that crashed from a bug, which then passes the recovery checks, so make an unexpected exit fail a property, such as an `assert_unreachable` in the system's panic or fatal-error handler. Give the driver none ("The driver container" in `references/workload/harness.md`).
 
 ## The driver
 
