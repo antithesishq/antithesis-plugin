@@ -6,7 +6,7 @@
 
 ## Every service
 
-Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver. Don't set `platform:`, so local runs build and pull images for the host ("Launch").
+Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver. Don't set `platform:`, so local runs build and pull images for the host ("Launch"), except `platform: linux/amd64` on a service whose image, or its Dockerfile's base image, has no build for the host.
 
 **Don't add healthchecks,** even though the best practices page suggests them. A healthcheck is a timer that runs for the whole run: it keeps Antithesis from skipping ahead through idle time, and every probe adds log lines.
 
@@ -100,12 +100,11 @@ With the same `COMPOSE_FILE`:
 
 ## Launch
 
-Use the `basic_test` launcher. `snouty launch` pushes every image the compose file names from the local image store, as it is, and Antithesis runs only `linux/amd64` images. So before every launch, since a local run rebuilds them for the host, build and pull them for it in the config directory:
+Use the `basic_test` launcher. `snouty launch` pushes every image the compose file names from the local image store, as it is, and Antithesis runs only `linux/amd64` images. So before every launch, since a local run rebuilds them for the host, in the config directory:
 
-```bash
-export DOCKER_DEFAULT_PLATFORM=linux/amd64
-docker compose build && docker compose pull --ignore-buildable
-```
+- Run `DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose build`.
+- Build each image the workload builds outside Compose with `--platform linux/amd64`.
+- Pull each image it doesn't build with `docker pull --platform linux/amd64 <image>`. After the launch, `docker pull <image>` again, so local runs get the host's.
 
 Keep `internal: true` out of `docker-compose.yaml`: it breaks the run in Antithesis. If a network there sets it, move the setting into `docker-compose.coverage.yaml` ("Run locally"), so local runs still check that the workload needs no internet.
 
