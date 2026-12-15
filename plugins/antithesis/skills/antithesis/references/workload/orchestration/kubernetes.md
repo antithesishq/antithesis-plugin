@@ -108,6 +108,6 @@ With the same `--context` and `-n`:
 
 ## Launch
 
-Use the `basic_k8s_test` launcher. `snouty launch` builds and pushes only the config image, so first rebuild each of your images under the same name for `linux/amd64`, the only platform Antithesis runs, with `docker build --platform linux/amd64 -t <registry>/<name>:<tag>`, and push it with `docker push <registry>/<name>:<tag>`. If Docker isn't logged in to that registry yet, and it's `registry.<tenant>.antithesis.com`, set up the credential helper (`snouty docker-credential --help`); for another registry, ask the user for its credentials.
+Use the `basic_k8s_test` launcher. `snouty launch` builds and pushes only the config image, so first rebuild each of your images under the same name for `linux/amd64`, the only platform Antithesis runs, with `docker build --platform linux/amd64 -t <registry>/<name>:<tag>`, each base image before the images built `FROM` it, and push it with `docker push <registry>/<name>:<tag>`. If Docker isn't logged in to that registry yet, and it's `registry.<tenant>.antithesis.com`, set up the credential helper (`snouty docker-credential --help`); for another registry, ask the user for its credentials.
 
 Before launching, check that `--fault-exclusions` matches exactly the pods you mean to exclude. On the local cluster, `kubectl --context <context> -n <namespace> get pods -o name | sed 's#^pod/##' | grep -E '^driver$'` lists the pod names the regex matches.
