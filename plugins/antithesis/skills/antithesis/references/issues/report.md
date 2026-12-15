@@ -1,6 +1,6 @@
 # Report a bug
 
-Input: a candidate SUT bug, as a failing property or anomaly in a run, from the triage or workload module or the user. Output: a confirmed report, or the evidence that the candidate isn't a SUT bug. A bug that keeps firing in later runs can mask new bugs, for example by failing the same property first or by crashing the system before other paths run, so also return a way to stop it doing that.
+Input: a candidate SUT bug, as a failing property or anomaly in a run, from the triage or workload module or the user. Output: a confirmed report, or the evidence that the candidate isn't a SUT bug.
 
 ## Characterize the failure
 
@@ -14,7 +14,7 @@ Don't trust the workload's verdict. Run commands at the failing moment to read t
 
 ## Reproduce it outside Antithesis
 
-Where feasible, write a small program that triggers the bug deterministically without Antithesis. Inject the timing or fault the history shows, such as a pause between two calls, instead of hoping for it. Run it against the release under test, and, if the user wants, the latest upstream version. Record which versions reproduce. Keep it out of the user's repository unless they ask.
+Where feasible, write a small program that triggers the bug deterministically without Antithesis. Inject the timing or fault the history shows, such as a pause between two calls, instead of hoping for it. Run it against the release under test, and, if the user wants, the latest upstream version. Record which commits reproduce. Keep it out of the user's repository unless they ask.
 
 If a reproducer isn't feasible, say why in the report.
 
@@ -22,19 +22,23 @@ If a reproducer isn't feasible, say why in the report.
 
 Use the format the user gave. Otherwise, follow the format in the SUT's own bug report guidance, such as an issue template or `CONTRIBUTING.md`, or else "Template".
 
-Label each claim **confirmed** (shown by command output, a reproducer or the log), **inferred** (follows from the source or the docs, but not shown), or **open** (unknown).
+Sort each claim by what backs it, so the maintainer knows what to trust:
+
+- **Confirmed:** evidence shows it, such as command output, a reproducer or a log line.
+- **Suspected:** you believe it from reading the source or the docs, but no evidence shows it, such as which function causes the bug.
+- **Unknown:** a question the evidence doesn't answer yet, such as whether other versions are affected.
 
 ## Get an independent check
 
-Before the user sees the draft, have a fresh subagent review it. Give it the draft, the SUT's source, and the evidence files, but not your reasoning. Tell it to check every claim against the source, docs and evidence, and to list each claim that doesn't hold or is labeled stronger than its evidence supports. If you are a subagent and can't start one, return the draft and ask your caller to run the review.
+Before the user sees the draft, have a fresh subagent review it. Give it the draft, the SUT's source, and the evidence files, but not your reasoning. Tell it to check every claim against the source, docs and evidence, and to list each claim that doesn't hold or is sorted as better backed than its evidence shows. If you are a subagent and can't start one, return the draft and ask your caller to run the review.
 
-Fix or relabel each claim it lists. If a fix changes the conclusion, review again.
+Fix or re-sort each claim it lists. If a fix changes the conclusion, review again.
 
 ## Report and return
 
-Check for an existing report first, as "Duplicates" says. Then file the report, or edit an existing issue, only at a destination the user gave. Without one, print the report in the session, even if the SUT's guidance names a tracker.
+Check for an existing report first, as "Duplicates" says. Then file the report, or update the existing issue, where you're set up to report bugs: the destination in the request, or in your instructions, such as `AGENTS.md`. Without one, print the report in the session.
 
-Tell the caller how to keep this bug from masking others in later runs, such as a workload change that avoids its trigger. Keep the failing assertion, and mark the change with a link to the report, so it can be removed once the bug is fixed, as `references/issues/verify.md` does.
+Don't change the workload to avoid the bug: its property keeps failing until the bug is fixed. If the bug stops later runs from finding others, such as a crash early in every timeline, tell the user, so they can decide whether to fix it first.
 
 ## Template
 
@@ -58,23 +62,24 @@ Each `{placeholder}` is a slot to fill in.
 ## Status
 
 * Confirmed: {confirmed}
-* Inferred: {inferred}
-* Open: {open}
+* Suspected: {suspected}
+* Unknown: {unknown}
 
 ## Details
 
 * Antithesis run: [`{run_id}`]({run_link})
-* Input hash: `{input_hash}`
-* vtime: `{vtime}`
-* Version: {git_hash}
-* Reproduces on: {versions}
+* Moment: `{input_hash} {vtime}`
+* Commit: `{commit_hash}`
+* Reproduces on: {commits}
 
 {duplicate_details}
 ```
 
 `{run_link}` is `https://{tenant}.antithesis.com/run?run_id={run_id}`, with the tenant from `snouty settings show`.
 
-`{reproducer}` is the program from "Reproduce it outside Antithesis", with the command to run it, or why there is none. Each status line lists the claims with that label, and is left out when empty. `{versions}` lists the versions the reproducer ran against and whether each reproduced.
+`{commit_hash}` is the commit hash of the SUT deployed in `{run_id}`.
+
+`{reproducer}` is the program from "Reproduce it outside Antithesis", with the command to run it, or why there is none. Each status line lists the claims sorted under it in "Draft the report", and is left out when empty. `{commits}` lists the commits the reproducer ran against and whether each reproduced.
 
 ## Duplicates
 
