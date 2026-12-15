@@ -22,7 +22,8 @@ This mode checks how the workload spends a run's compute: CPU, log volume, memor
 Check each. Report an issue only with evidence from the run.
 
 - **Busy containers.** `Virtual time per wall time` times the number of containers is below 1, the rule of thumb in `snouty docs show /docs/best_practices/optimizing/`: one simulated machine runs every container, so the ratio falls as containers are added, or a process in the samples uses CPU out of proportion to the work it does. Antithesis fast-forwards only through time when every process is idle, so CPU spent on nothing slows every timeline. Common causes:
-  - A Compose `healthcheck:`. Remove it, and keep the startup order it gave as "Every service" in `references/workload/harness.md` says.
+  - A Compose `healthcheck:`. Remove it, and keep the startup order it gave as "Every service" in `references/workload/orchestration/compose.md` says.
+  - A Kubernetes probe that runs every few seconds. Report its cost, but keep it as production defines it, since the system may depend on it ("The config directory" in `references/workload/orchestration/kubernetes.md`).
   - A loop that polls or spins while idle: a sidecar's `while true; do ...; sleep 0.1; done`, a SUT worker that busy-waits, a rule that polls. Make it block, or sleep for seconds.
   - Background work configured to run constantly, or a client that retries with no backoff.
   - Code that reads the clock in a tight loop: `RDTSC` and `RDRAND` are expensive in Antithesis.
