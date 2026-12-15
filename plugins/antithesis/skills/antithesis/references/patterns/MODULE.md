@@ -23,6 +23,13 @@ Read `references/patterns/retroactive-logging.md`.
 - **Use when** the system's verbose logs, such as trace level, would help debug a failure, but logging them in every run would slow the system or fail the `Logging output was limited` property. It suits races that stop happening when verbose logging is turned on while the system runs: recovering filtered lines doesn't change how the system runs. Also use it to root-cause a hard failure with temporary prints, even in hot loops.
 - **Don't use when** the normal log level is enough.
 
+## Buggify
+
+Read `references/patterns/buggify.md`.
+
+- **Use when** the system's bugs likely hide behind failures Antithesis can't inject: a dependency's application errors, corrupt or partial reads, or a crash at one exact step of a crash-safe protocol, such as between two filesystem operations. The SUT's code, or a mock of the dependency, must be yours to change.
+- **Don't use when** Antithesis's own faults already reach the failure, such as a timeout or a node restart, or you can't change the code.
+
 ## Adopting one
 
 Read the pattern's page. It says what the pattern adds to each workload step: the driver, the harness, the local loop and short runs. Do those as part of the steps in `references/workload/MODULE.md`. In the report, tell the user which patterns you adopted and why.
