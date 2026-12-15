@@ -20,10 +20,10 @@ The SUT and the driver are built with Antithesis coverage instrumentation, where
 
 ## Steps
 
+- **Pick the orchestration.** Use Docker Compose, even when the project deploys on Kubernetes: it's Antithesis's main path, and it makes the workload simpler and faster. Most workloads explore the system's own state space, which Compose runs as well. Use Kubernetes only when the user asks for it, or when the behavior to test depends on Kubernetes: the system's own operator, a client of the Kubernetes API, or how the system handles a Kubernetes action, such as an online upgrade or an A/B deployment. A dependency that only runs under an operator, such as PostgreSQL under CloudNativePG, becomes a plain container in Compose. If in doubt, ask the user before you start. Read only the chosen page: `references/workload/orchestration/compose.md` or `references/workload/orchestration/kubernetes.md`, which other pages call `references/workload/orchestration/<orchestration>.md`.
 - **Map what the workload must reach.** Follow `references/workload/surface.md`.
 - **Design for the search:** Follow `references/workload/exploration.md`.
 - **Pick the patterns.** Read `references/patterns/MODULE.md`, and adopt only the patterns whose conditions hold for this system. By default, adopt none.
-- **Pick the orchestration:** the one the user names, or else the one the project deploys with. Use Docker Compose when the project has both, or neither, unless the system needs Kubernetes, such as an operator or a client of the Kubernetes API. Read only its page: `references/workload/orchestration/compose.md` or `references/workload/orchestration/kubernetes.md`, which other pages call `references/workload/orchestration/<orchestration>.md`.
 - **Pick the driver's language.** Follow "Pick the driver's language" in `references/workload/languages.md`.
 - **Pick the model.** For every in-scope item, decide what the driver must record so an assertion can judge each response.
 - **Lay out the workload,** its README and its scripts. Follow `references/workload/layout.md`.
