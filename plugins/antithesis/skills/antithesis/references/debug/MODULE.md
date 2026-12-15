@@ -31,7 +31,7 @@ snouty runs exec "$RUN_ID" --container client1 --timeout 5m -1469731053185852001
 ```
 
 - **With `--container <name>`,** the command runs in that container and can use the tools available in its image. You cannot install additional tools, as access to the internet is blocked in the Antithesis environment.
-- **Without `--container`,** it runs in the guest: the virtual machine in Antithesis's deterministic hypervisor that runs every container or Kubernetes manifest. You can't change its tools, but it has the basics, such as bash and the usual shell commands, `podman` and `kubectl`. Use it for Kubernetes pods, which `--container` doesn't support.
+- **Without `--container`,** it runs in the guest: the virtual machine in Antithesis's deterministic hypervisor that runs every container or Kubernetes manifest. You can't change its tools, but it has the basics, such as bash and the usual shell commands, `podman` and `kubectl`. Use kubectl to exec into Kubernetes pods, which `--container` doesn't support: `kubectl exec -n <namespace> <pod> -- <command>`.
 - If a tool is missing in either place, process the output on your machine.
 - Rewarming a deep moment takes longer: a moment at vtime 10 rewarms faster than one at vtime 100.
 - If the moment comes from a run that filtered logs, which shows in that run's `parameters` in `snouty runs show --json`, add `--events --include-filtered-logs` to get the dropped lines logged while the command runs, the command's own included. The filter goes with the moment, not with the run that executes the command, so check the run each moment comes from.
@@ -39,15 +39,16 @@ snouty runs exec "$RUN_ID" --container client1 --timeout 5m -1469731053185852001
 
 ## Extracting files
 
-To copy out a file, such as a database, compress and split it in one exec, then download the parts in parallel from its end moment:
+To copy out a file, such as a database, work in the guest, without `--container`: it has `gzip` and `split`, which an image may lack. Pause the container, then compress and split the file in place, through `/proc/<pid>/root`, in one exec, and download the parts in parallel from its end moment:
 
 ```bash
-snouty runs exec "$RUN_ID" --container db1 --json -1469731053185852001 38.52 \
-  'mkdir -p /tmp/x && cd /tmp/x && gzip -c /var/lib/db/data.db | split -b 10000000 -a 3 - part. && sha256sum part.*' \
+snouty runs exec "$RUN_ID" --json -1469731053185852001 38.52 \
+  'podman pause db1 && R=/proc/$(podman inspect -f "{{.State.Pid}}" db1)/root &&
+   mkdir -p /tmp/x && cd /tmp/x && gzip -c $R/var/lib/db/data.db | split -b 10000000 -a 3 - part. && sha256sum part.*' \
   > prep.json
 jq -r 'select(.source.stream == "info") | .output_text' prep.json > parts.sha256
 export RUN_ID; read -r HASH VTIME < <(jq -r '.end_moment // empty | "\(.input_hash) \(.vtime)"' prep.json); export HASH VTIME
-get() { xargs -P 20 -I{} sh -c 'snouty runs exec "$RUN_ID" --container db1 "$HASH" "$VTIME" "base64 -w 1000000 /tmp/x/{}" | base64 -d > {}'; }
+get() { xargs -P 20 -I{} sh -c 'snouty runs exec "$RUN_ID" "$HASH" "$VTIME" "base64 -w 1000000 /tmp/x/{}" | base64 -d > {}'; }
 awk '{print $2}' parts.sha256 | get
 sha256sum -c --quiet parts.sha256 | cut -d: -f1 | get   # downloads any damaged part again
 sha256sum -c --quiet parts.sha256 && cat part.* | gunzip > data.db
@@ -56,7 +57,7 @@ sha256sum -c --quiet parts.sha256 && cat part.* | gunzip > data.db
 - **Encode with base64 in 1 MB lines.** Raw binary arrives corrupted, a line over about 9 MB is dropped, and short lines are slow.
 - **Check every part.** An exec can drop output lines and still exit 0.
 - **Download parts of about 10 MB, 20 at a time.** That was fastest: 200 MB in under a minute, where one exec streams only a few hundred KB/s. The parts exist only on the first exec's branch.
-- **Freeze writers first,** so the file doesn't change under you: `kill -STOP <pid>` in the first exec, or run it in the guest, without `--container`, starting with `podman pause db1 && podman cp db1:/var/lib/db/data.db /tmp/f`. The guest has `gzip` and `split` even when the image lacks them. Execs run on throwaway branches, so this changes nothing else.
+- **Freeze writers first** with `podman pause`, as above, so the file doesn't change under you. Kubernetes pods don't show in `podman`: `kill -STOP` every process in the pod's container instead, `kill -STOP $(pgrep --ns $P --nslist pid)`, with `P` from `crictl inspect -o go-template --template '{{.info.pid}}' $(crictl ps -q --label io.kubernetes.pod.name=<pod>)`. Execs run on throwaway branches, so this changes nothing else.
 - The file must exist at the moment you run at. Run any command that writes it in the first exec.
 
 ## When you're done
