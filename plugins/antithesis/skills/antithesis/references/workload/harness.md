@@ -6,7 +6,7 @@
 
 Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver. Also give every service an explicit `image:`: snouty rejects a service without one.
 
-**Bring up the system in order with healthchecks.** When a system service needs another to be up before it starts, such as a node that joins a seed node, give the one it needs a `healthcheck` that passes only once it can serve its dependents, and the dependent service `depends_on` it with `condition: service_healthy`. A dependency on a oneshot setup service, which exits once its work is done ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), uses `condition: service_completed_successfully`. A healthcheck runs inside its container for the whole run, so make it cheap once it has passed: have it write a marker file the first time it passes, and only test that file after that. Don't use `start_interval`: Docker Compose refuses it on podman, and podman-compose drops it.
+**Bring up the system in order with healthchecks.** When a system service needs another to be up before it starts, such as a node that joins a seed node, give the one it needs a `healthcheck` that passes only once it can serve its dependents, and the dependent service `depends_on` it with `condition: service_healthy`. A dependency on a oneshot setup service, which exits once its work is done ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), uses `condition: service_completed_successfully`. A healthcheck runs inside its container for the whole run, so make it cheap once it has passed: have it write a marker file the first time it passes, and only test that file after that. Don't use `start_interval`: Docker Compose refuses it on podman.
 
 A system service that `kv2` needs up first, with a healthcheck that calls the service every 2 seconds until it is ready, then only tests its marker:
 
@@ -26,8 +26,6 @@ kv2:
   depends_on:
     kv1: { condition: service_healthy }
 ```
-
-The driver has no healthcheck, and depends on no system service, only on a oneshot setup service whose files it reads: its own waits ("Starting up" in `references/workload/driver.md`) see when the system is ready. Other services can depend on the driver with `condition: service_started`, so it starts first. That waits only for the container to start, not for the driver to listen, so the driver can still miss a node's first output.
 
 ## The driver container
 
