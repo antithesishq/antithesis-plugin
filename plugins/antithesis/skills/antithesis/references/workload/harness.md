@@ -1,5 +1,9 @@
 # Wire up the harness
 
+## Every service
+
+Follow "Every service" in `references/workload/orchestration/<orchestration>.md` for every service, the system's and the driver.
+
 ## The driver container
 
 Build the driver into its own image, and add it to the deployment as "The driver" in `references/workload/orchestration/<orchestration>.md` says. The driver program is the container's main process (`references/workload/driver.md`). Nothing may restart it: the driver can end its timeline by exiting ("Quiescent checks" in `references/workload/driver.md`).

@@ -6,6 +6,26 @@
 
 **Restarts.** Antithesis restarts a killed or stopped container after the time the fault chose. Give no service a `restart:` policy: Compose would bring it back early, cancelling the fault.
 
+## Every service
+
+Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver.
+
+**Don't add healthchecks,** even though the best practices page suggests them. A healthcheck is a timer that runs for the whole run: it keeps Antithesis from skipping ahead through idle time, and every probe adds log lines.
+
+**Order startup in the dependent service's command,** only when the system needs it, such as a node that joins a seed node. Wrap the command in a loop that waits until the dependency can serve it, then `exec` the program, so the wait ends once startup is done. Wait only on first boot, such as while the data directory is empty, so a node a fault restarted rejoins as it would in production:
+
+```yaml
+kv2:
+  command:
+    - sh
+    - -c
+    - |
+      [ -n "$(ls -A /data)" ] || until curl -fsS -o /dev/null http://kv1:8000/ready; do sleep 1; done
+      exec kv-server
+```
+
+A service that needs a oneshot setup service's files ("Shared volumes for out-of-band facts" in `references/workload/driver.md`) uses `depends_on` with `condition: service_completed_successfully`, which needs no healthcheck.
+
 ## The driver
 
 Add the driver as a service named `driver`. `container_name: driver` makes the `--fault-exclusions '^driver$'` regex match: without it, Compose names the container `<project>-driver-1`, and the regex matches nothing.
@@ -14,6 +34,7 @@ Add the driver as a service named `driver`. `container_name: driver` makes the `
 driver:
   container_name: driver
   hostname: driver
+  init: true
   platform: linux/amd64
   build:
     context: ..

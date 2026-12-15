@@ -24,6 +24,10 @@ Tell the user what you dropped or changed.
 
 **Images.** Name every image fully qualified, with its registry and a tag other than `latest`, or a digest: `docker.io/library/postgres:17`. Never set `imagePullPolicy: Always`: the cluster has no internet. Name each image you build as `<registry>/<name>:<tag>`, with the `registry` from `snouty settings show`, and give each build a new tag, such as the commit, which the build script writes into the manifests. `snouty launch` doesn't push them for Kubernetes ("Launch"). An operator's images that no manifest names need `--param antithesis.images=...` (`snouty launch --help`).
 
+## Every service
+
+Follow the best practices page, and "Resources", "Probes", "Restarts" and "Images" above. When the system needs services started in order, such as a node that joins a seed node, have the dependent pod's command wait in a loop until its dependency serves, then `exec` the program, and wait only on first boot, such as while the data directory is empty, so a node a fault restarted rejoins as it would in production.
+
 ## The driver
 
 Run the driver as a bare `Pod` named `driver`, with `restartPolicy: Never`, so its exit with status 0 ends the timeline, and `--fault-exclusions '^driver$'` matches the pod's name. Reach the SUT through Service DNS names, such as `kv-0.kv` for a StatefulSet's pod behind a headless Service.
