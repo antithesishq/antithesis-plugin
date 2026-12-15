@@ -43,7 +43,7 @@ A small program in the library's language:
 - **Turn every library result into an outcome.** Read the params before calling the library, so a missing param is a protocol error and an error the library raises is an outcome. Convert returned values to plain JSON, and if one still can't be encoded, answer with a protocol error rather than not at all. Every request gets an answer, however late.
 - **Configure the library as production users would,** including its own timeouts. Randomness and checks belong in the driver.
 - **Exit on SIGTERM.** If the program handles SIGTERM, it exits, so a graceful stop doesn't end in a kill.
-- **Run it with no restart policy,** like every container: Antithesis restarts killed and stopped containers itself, and a policy would bring them back early, cancelling the fault. Run several client containers, since many bugs sit between clients.
+- **Restart it as every other service restarts** (the restarts in "The config directory" in `references/workload/orchestration/<orchestration>.md`). Run several client containers, since many bugs sit between clients.
 - **Add exploration assertions to the library's code,** for states inside a single library call ("Exploration assertions" in `references/properties/assertions.md`).
 - **Instrument the program** ("Instrument the software" in `references/workload/languages.md`). Client containers count as system services for local coverage (`references/workload/local-loop.md`).
 - **Add `socat` or another JSON-RPC tool to the image,** so a debugging session (`references/debug/MODULE.md`) can drive the client from its own shell or any container, such as with `socat - TCP:localhost:7000`. Its connection is new and can't use the driver's handles, so create any handle it needs first.

@@ -6,7 +6,7 @@ A Kubernetes workload also needs `kubectl`, [k3d](https://k3d.io) and [kapp](htt
 
 ## The config directory
 
-`config/manifests/` holds raw manifests, and nothing else goes in `config/` but the files they need. Render a Helm chart with `helm template <release> <chart> -n <namespace> --include-crds -f <values> --output-dir`, and Kustomize with `kubectl kustomize`. Ask the user for the values file their deployment uses; a chart's own `values.yaml` holds defaults, not their setup.
+`config/manifests/` holds raw manifests, and nothing else goes in `config/` but the files they need. Render a Helm chart with `helm template <release> <chart> -n <namespace> --include-crds -f <values> --output-dir config/manifests`, and Kustomize with `kubectl kustomize`. Ask the user for the values file their deployment uses; a chart's own `values.yaml` holds defaults, not their setup.
 
 Put every resource in one namespace, set explicitly, with a `Namespace` manifest. Then cut the manifests down to the SUT and what it needs to run, since every pod costs CPU in the run:
 
@@ -32,6 +32,8 @@ Follow the best practices page, and the rules on resources, probes, restarts and
 
 Run the driver as a bare `Pod` named `driver`, with `restartPolicy: Never`, so its exit with status 0 ends the timeline, and `--fault-exclusions '^driver$'` matches the pod's name. Reach the SUT through Service DNS names, such as `kv-0.kv` for a StatefulSet's pod behind a headless Service.
 
+Antithesis starts testing at the first of setup complete and `kapp deploy` finishing, and kapp counts a pod as done once it's ready (`snouty docs show /docs/setup/kubernetes/`). So have the driver write a file, such as `/tmp/setup-complete`, right after it reports setup complete, and gate the driver's readiness on it. Otherwise kapp can finish while run setup is still going, and every timeline repeats the rest of it.
+
 ```yaml
 apiVersion: v1
 kind: Pod
@@ -46,6 +48,9 @@ spec:
       env:
         - name: KV_URLS
           value: http://kv-0.kv:8000,http://kv-1.kv:8000
+      readinessProbe:
+        exec: {command: [test, -e, /tmp/setup-complete]}
+        periodSeconds: 2
       resources:
         requests: {cpu: 100m, memory: 256Mi}
         limits: {memory: 256Mi}
@@ -59,7 +64,7 @@ Share a volume between pods with one `PersistentVolumeClaim` on `local-path`, `R
 
 ## Build and validate
 
-Build each image with `docker build` under its full name, then run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod without a readiness probe: that's by design ("The driver"). Then deploy locally ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
+Build each image with `docker build --platform linux/amd64` under its full name, since Antithesis runs only x86-64, then run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod: that's by design ("The driver"). Then deploy locally ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
 
 ## Run locally
 
@@ -74,11 +79,14 @@ export KUBECONFIG=$HOME/.config/k3d/kubeconfig-antithesis-<workload>.yaml
 k3d cluster delete antithesis-<workload>; k3d cluster create antithesis-<workload> --no-lb --kubeconfig-update-default=false \
   --k3s-arg '--disable=traefik,servicelb,metrics-server@server:0' &&
 k3d kubeconfig write antithesis-<workload> --output "$KUBECONFIG" &&
-k3d image import -c antithesis-<workload> <every image the overlay names> &&
+k3d image import -c antithesis-<workload> <every image the overlay names, and every image an operator starts> &&
 kubectl kustomize --load-restrictor LoadRestrictionsNone coverage | kapp deploy -n default -a <workload> -f - --yes &&
 timeout 600 kubectl -n <namespace> exec driver -- /opt/antithesis/test/v1/main/first_start_workload &&
 timeout 600 sh -c 'until kubectl -n <namespace> exec <a pod that mounts the claim> -- grep -qs antithesis_setup /coverage/driver/sdk.jsonl; do sleep 5; done' &&
 sleep 300 &&
+kubectl -n <namespace> logs driver > <run directory>/driver.log &&
+kubectl -n <namespace> delete pod driver &&
+kubectl -n <namespace> logs --all-containers --prefix --max-log-requests 50 -l <SUT pod label> > <run directory>/system.log &&
 # Stop the system gracefully. Only with an operator: stop it first, so it can't scale the SUT back up.
 kubectl -n <namespace> scale deployment <operator> --replicas 0 && kubectl -n <namespace> wait --for=delete pod -l <operator pod label> --timeout 1m &&
 kubectl -n <namespace> scale statefulset,deployment --all --replicas 0 &&
@@ -86,7 +94,7 @@ kubectl -n <namespace> delete pod -l <SUT pod label> --timeout 2m &&
 docker exec k3d-antithesis-<workload>-server-0 sh -c 'cd /var/lib/rancher/k3s/storage/*_<namespace>_coverage && tar -c .' | tar -x -C <run directory>
 ```
 
-The last line copies the whole claim from the node. Rename each `<service>/sdk.jsonl` in it to `sdk-<service>.jsonl`, as "Check the behavior" in `references/workload/local-loop.md` expects. kapp waits until every resource is ready, and fails on one that never is: `kubectl -n <namespace> get events` and `kubectl -n <namespace> describe pod <pod>` say why.
+The chain stops the driver first, so its output holds nothing from the system's shutdown, and saves the logs before it deletes the pods. The last line copies the whole claim from the node. Rename each `<service>/sdk.jsonl` in it to `sdk-<service>.jsonl`, as "Check the behavior" in `references/workload/local-loop.md` expects. kapp waits until every resource is ready, and fails on one that never is: `kubectl -n <namespace> get events` and `kubectl -n <namespace> describe pod <pod>` say why.
 
 - **Logs:** `kubectl -n <namespace> logs <pod>`, and `--previous` for the container before its last restart.
 - **A command in a pod:** `kubectl -n <namespace> exec <pod> -- <command>`.
