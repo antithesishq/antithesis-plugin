@@ -2,9 +2,11 @@
 
 Read `snouty runs properties --help` first. `snouty runs properties "${RUN_ID}" --detail` lists each property with its example and counterexample counts, and a few of its example and counterexample moments.
 
-The counts are exact, not a sample: they count every example and counterexample found in the run. They count hits of the property, not timelines: a timeline that never reaches the property adds nothing to either count, so the counts don't tell you how many timelines ran or what share of them hit the property. On an `in_progress` run, the counts are the hits so far and grow as the run goes on. The table's ✓ and ✗ columns and the `Examples` line of `--detail` report the same counts. Any listed moments are a sample. Don't infer counts from the number of moments listed, and don't treat the counts as estimates. To find more moments, use `snouty runs search`.
+The example and counterexample counts represent the total number of times the property was hit and logged. As the official language SDKs only emit the first passing and failing evaluation of each assertion ("Assertion" in `references/antithesis/explainer.md`) these counts represent the lower bound on the total numbers of time the corresponding line of code was reached.
 
-Not every property has moments. Some of Antithesis's default properties (`snouty docs show /docs/reference/default_properties/`), such as `Hypervisor utilization`, `Customer output volume`, `Fault injector total packets`, `Every instrumented module has symbols`, `Assertions are present in customer code`, `Fuzzing has branches`, `Unique Edges` and `The Test Composer was used`, report a value instead: a scalar or a summary object such as `{session_id, total_output_mb, ...}`. They have no log to download. Report the counterexample value as the evidence.
+On an `in_progress` run, the counts are the hits so far and grow as the run goes on. The table's ✓ and ✗ columns and the `Examples` line of `--detail` report the same counts. Moments listed in the output are only a small sample, usually a maximum of one passing and one failing example. To find more moments, use `snouty runs search`.
+
+Not every property have moments. Some of Antithesis's default properties (`snouty docs show /docs/reference/default_properties/`), such as `Hypervisor utilization`, `Customer output volume`, `Fault injector total packets`, `Every instrumented module has symbols`, `Assertions are present in customer code`, `Fuzzing has branches`, `Unique Edges` and `The Test Composer was used`, report a value instead: a scalar or a summary object such as `{session_id, total_output_mb, ...}`. They have no log to download. Report the counterexample value as the evidence.
 
 ## Pass/fail ratios
 

@@ -13,7 +13,9 @@ This page describes the driver in hegel's terms, which every language shares. Th
 - **Run admin setup, if any:** creating the cluster, a schema, users, buckets or topics, when that's easier here than in the system's containers. Retry each until it succeeds, and treat "already exists" as success, since a retried request may have taken effect.
 - **Wait until the system serves the workload's requests:** a read answers, the cluster has a leader, all members joined.
 - **Report setup complete** with the SDK's lifecycle call. Antithesis takes the first setup complete from any process, so remove any other reporter, such as one in the system's containers.
-- **Wait for `/workload-active`,** polling every 100 ms; this wait is outside the state machine, so a sleep loop is fine. The driver container's `first_` command creates it (`references/workload/harness.md`).
+- **Wait for `/workload-active`,** polling every 100 ms; this wait is outside the state machine, so a sleep loop is fine. The driver container's `first_` command creates it when timeline setup starts (`references/workload/harness.md`).
+- **Run timeline setup, if any:** draw the choices that hold for the timeline from hegel, such as each client's zone (`references/workload/exploration.md`), apply them, and log each.
+- **Create `/timeline-ready`.** The `first_` command sees it within 100 ms and exits, and faults start.
 - **Mark the start** with a `assert_reachable` assertion, "the workload starts".
 - **Run the state machine** forever.
 
@@ -21,13 +23,15 @@ A pattern you adopted (`references/patterns/MODULE.md`) may add to these steps.
 
 The two waits and the admin setup between them retry rather than sleep a fixed time, and print what they're waiting for, or why a request failed, whenever that changes, so a setup timeout shows where it stopped without flooding the log. They have no deadline of their own: `--setup-timeout` bounds them in Antithesis, and `snouty validate --timeout` locally. They count toward setup time.
 
-Nothing before "Run the state machine" draws from hegel: every timeline branches from a snapshot taken during the wait for `/workload-active`, so all randomness comes after it.
+The steps up to setup complete are run setup, and the rest are timeline setup (`references/antithesis/explainer.md`). Nothing before the wait for `/workload-active` draws from hegel: every timeline branches from a snapshot taken during that wait, so a draw before it would be the same in every timeline.
+
+Timeline setup runs without faults, once per timeline, so keep it short, and keep what faults should hit, such as a client's first requests, for the state machine. Drawing a choice there holds it from the start of the timeline. A rule can redraw it later, under faults.
 
 ### Shared volumes for out-of-band facts
 
 When the driver can't tell over the network that a node is ready, or needs something a node generates (credentials, certificates, a node ID, a "migration done" marker), share a named volume between that node's container and the driver, and have the node write a file there (wiring in `references/workload/harness.md`). Never use it to observe what the workload tests: a volume isn't subject to network faults. A marker survives container restarts, so it can be stale after one; check a node's recovery over the network, never by its marker.
 
-You can also use a shared volume to help setup the system. A oneshot service that writes configuration files, credentials, etc to a shared volume, which all the other services depend on can replace the need to do everything statically in Dockerfiles.
+A shared volume can also help set up the system: a oneshot service that every other service depends on can write configuration files and credentials to it, instead of baking them into each Dockerfile.
 
 ## Example: a replicated key-value store
 
@@ -65,17 +69,17 @@ Exploration assertions on the rules mark what's worth reaching, such as a read t
 ## Keep rules fast
 
 - Use short timeouts. Give operations that are slow by design their own.
-- Don't sleep or poll in a rule. Record what you expect, and check it in a later rule. The one exception is an eventually, which waits for recovery on purpose.
+- Don't sleep or poll in a rule. Record what you expect, and check it in a later rule. The one exception is a quiescent check, which waits for recovery on purpose.
 - Keep long-lived interactions (streams, sessions, transactions) in the driver's state, across rules.
 - Run blocking operations (watches, long-polls, blocking pops) on a background thread. Record the result in the driver's state, and check it in a later rule. Bounded retries that mirror a real client's are fine inside a rule.
 
 **Weight actions toward what's hard to reach,** so options and rare interactions happen many times across timelines.
 
-**Make every invariant always-run.** With an unbounded step count, a sampled invariant effectively never runs. An always-run invariant runs after every round, while no rules run, and every round waits for it.
+**Use sampled invariants for expensive invariants and quiescent checks ("Quiescent checks").** An invariant runs between rounds, while no rules run, and the next round waits for it. An always-run invariant runs after every round, a sampled one after about 1% of rounds.
 
 ## Guiding exploration
 
-Add exploration assertions to the driver, following "Exploration assertions" in `references/properties/assertions.md`.
+Add exploration assertions to the driver, following "Exploration assertions" in `references/properties/assertions.md`. Draw the dimensions of the environment that `references/workload/exploration.md` picked in timeline setup or in rules.
 
 ## Choosing how often things happen
 
@@ -88,20 +92,15 @@ Add exploration assertions to the driver, following "Exploration assertions" in 
 
 Put a rare action in the main group behind a rare draw. A group of its own would get as many rounds as any other.
 
-## Eventually
+## Quiescent checks
 
-An eventually stops faults for good, waits for the system to recover, asserts the guarantees that must hold once faults stop, like every node serving again or acknowledged writes being readable, and then ends its timeline. It is the driver's version of an Antithesis `eventually_` test command.
+A quiescent check is a sampled invariant with hegel's pause-faults flag. Hegel pauses faults just before each run of the invariant and resumes them just after, even when it fails, so the workload goes on and one timeline can run many quiescent checks. The invariant:
 
-Write it as a normal rule, so swarm testing leaves it out for stretches of a timeline. Leave its weight at the default: the draw below sets how often it fires. Consider adding it to other groups too, so it can also fire while other actions run. The rule returns at once unless a rare weighted boolean draw passes, then calls an `eventually` method. The draw starts eventuallys at varied depths, from right after `/workload-active` to deep into the timeline. The method:
+- Waits, up to a deadline, until every node serves requests again. The "Wait until every node is up" step can share this per-node check.
+- Logs that its assertions start, then makes the assertions in "After faults stop" in `references/properties/checks.md`.
 
-- Takes a global lock, so no other eventually can start.
-- Stops faults for good, by running `$ANTITHESIS_STOP_FAULTS <seconds>` for far longer than the rest of the timeline can take, such as an hour. Skip this when `ANTITHESIS_STOP_FAULTS` is unset, as it is in the local loop.
-- Waits, up to a deadline, until every node serves requests again. Restarted containers take a while to come back. The "Wait until every node is up" step can share this per-node check.
-- Logs that its assertions start, then asserts that the system recovered, and asserts each guarantee that must hold once faults stop ("After faults stop" in `references/properties/checks.md`). Each assertion becomes a property in the run.
-- Logs that it's ending the timeline, then exits the driver with status 0. No SDK call ends a timeline the way an `eventually_` test command does. Once the driver exits, the timeline goes idle, and Antithesis stops spending fuzzing effort on it, which ends it in effect.
+Background threads keep running during it, such as blocking operations a rule started. Decide from what it asserts whether they may keep acting, or whether the check must wait for them first.
 
-Decide how an eventually treats the other actions from what it asserts. Some assertions hold while actions continue. Others need a quiet system: the eventually can wait for actions in flight to finish, for example with a lock that every other rule holds while it acts, or interrupt them by cancelling them.
-
-For the local loop, give the driver two environment variables: one that turns the eventually rule off, and one that calls the `eventually` method directly after a given number of seconds of workload, whatever swarm testing and the draw decide.
+Leave the system as the check found it, so the workload can go on. If a check must change or damage the system, such as shutting nodes down to compare their data files, make its other assertions on every run, and do that part only when a rare weighted boolean draw passes, so timelines still reach deep states. After it, log that it's ending the timeline, then exit the driver with status 0. Once the driver exits, the timeline goes idle, and Antithesis stops spending fuzzing effort on it, which ends it in effect. For the local loop, give the driver two environment variables: one that skips that part, and one that makes its draw always pass.
 
 For the rest of hegel's API, follow the links on the language page. <https://hegel.dev/> explains how hegel works.
