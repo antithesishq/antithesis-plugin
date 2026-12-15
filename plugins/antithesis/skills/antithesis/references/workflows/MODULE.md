@@ -17,7 +17,7 @@ Keep what the prompt adds, such as the behaviors to focus on, where to report, o
 ### Set up a system
 
 - Build a workload, with `references/workload/MODULE.md`.
-- Explain the workload, with `references/explain-workload/MODULE.md`.
+- Explain the workload to the user, with `references/workload/explain.md`.
 - Import the system's 10 most important current guarantees, with `references/properties/MODULE.md`.
 
 ### Heal a workload
