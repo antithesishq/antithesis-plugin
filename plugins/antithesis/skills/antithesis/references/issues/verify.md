@@ -8,7 +8,7 @@ A passing run proves nothing unless the same workload, on the unfixed version, f
 - **Make the workload see it.** Use the property that failed. Without one, add a guarantee assertion that fails on the symptom, with `references/properties/MODULE.md`. Make sure the workload drives the trigger, with `references/workload/MODULE.md`, and add an `assert_reachable` or `assert_sometimes` on the trigger ("Exploration assertions" in `references/properties/assertions.md`). Remove any workload change that avoids the trigger, such as one marked with a link to the bug's report.
 - **Fail before the fix.** Run the workload against the version just before the fix. If an earlier run of the workload as changed in "Make the workload see it", on this version, already failed the property, reuse it. Otherwise launch one with `references/launch/MODULE.md`:
   - If Antithesis found the bug before, give the run at least the compute of the run that found it.
-  - Otherwise, or if the bug was rare even there, don't try to work out the compute it needs. Launch a long run with at most half the remaining budget, so the run after the fix fits too, and cancel it once the property fails.
+  - Otherwise, or if the bug was rare even there, don't try to work out the compute it needs. Launch a long run with at most a third of the remaining budget, so the run after the fix fits in what is left, and cancel it once the property fails.
 
   Watch each run with `snouty runs stream` and `snouty runs wait`, in batches as `references/triage/monitor.md` does, but only for the property and the trigger: don't triage or report the property's failure, which is the bug being verified.
 
