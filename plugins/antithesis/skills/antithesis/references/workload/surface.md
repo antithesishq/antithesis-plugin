@@ -21,4 +21,4 @@ For every item, name the action or setup that exercises it, or decide it's out o
 ## Design the deployment to reach it
 
 - Run multiple nodes or replicas if the system supports them.
-- Make the system's process the container's main process (`exec` it), or run it under a wrapper that passes signals on, so it receives them. Don't restart the process in a shell loop: the orchestration restarts a killed or stopped node ("Restarts" in `references/workload/orchestration/<orchestration>.md` says when).
+- Make the system's process the container's main process (`exec` it), or run it under a wrapper that passes signals on, so it receives them. Don't restart the process in a shell loop, except after a buggify crash point ("Crashing" in `references/patterns/buggify.md`): the orchestration restarts a killed or stopped node ("Restarts" in `references/workload/orchestration/<orchestration>.md` says when).
