@@ -1,8 +1,6 @@
-# Healthcheck a workload
+# Check a run's health
 
-Input: a run of the workload, in progress or ended. If you were given something else, find the run ID with `references/triage/run-discovery.md`.
-
-This module checks how the workload spends a run's compute: CPU, log volume, memory, timeline depth and progress. A workload with one of these issues can pass every property and still find few bugs. Failing properties belong to the triage module, and setup problems, such as instrumentation or a slow setup, to `references/workload/run-loop.md`.
+This mode checks how the workload spends a run's compute: CPU, log volume, memory, timeline depth and progress. A workload with one of these issues can pass every property and still find few bugs. Failing properties belong to the other modes, and setup problems, such as instrumentation or a slow setup, to `references/workload/run-loop.md`.
 
 ## Gather the evidence
 
@@ -11,9 +9,9 @@ This module checks how the workload spends a run's compute: CPU, log volume, mem
 - **Sample a moment deep in a timeline.** Pick a moment of the run at a vtime well past the workload's start, such as a sampled example of an action's exploration assertion. Execute in the run itself while it's ready, or in another ready run. If none is ready, skip the sample, and judge from the properties and counts alone: a debugging session costs more than a short run. In the guest, without `--container`, run `top` over 30 s of vtime, with `--events` to also capture what every container logs meanwhile:
 
   ```bash
-  mkdir -p /tmp/healthcheck
+  mkdir -p /tmp/triage
   snouty runs exec "$RUN_ID" --events --timeout 5m "$INPUT_HASH" "$VTIME" \
-    'top -b -c -w 200 -d 30 -n 2' > /tmp/healthcheck/sample.log
+    'top -b -c -w 200 -d 30 -n 2' > /tmp/triage/sample.log
   ```
 
   The second `top` snapshot shows each process's share of CPU over the 30 s.
