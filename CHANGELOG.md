@@ -1,6 +1,11 @@
 <!-- Each version is a top-level `# Version` section, newest first, below these comments. -->
 <!-- markdownlint-disable-file MD025 -->
 
+# Version 0.3.1 (2026-12-14)
+
+- The workload module now designs workloads for Antithesis's tree search. A new step, "Design for the search", has the agent ask which parts of the environment change what the system does, such as zones, roles, which node a client talks to, shared keys and configuration. It then has the driver draw those values per timeline, or pick them again later in a rule, instead of fixing them in the deployment. It marks each state that matters with an exploration assertion, and adds containers only when there's a stated reason. The driver gets a timeline setup phase that runs before faults start. After `/workload-active`, the driver draws the choices that hold for the whole timeline and logs each one. Then it creates `/timeline-ready`, and the `first_` command waits for that file before it exits. The local loop no longer expects assertions on values drawn once per timeline to be met in a single local run. The README and the report list which dimensions the driver draws and which the deployment fixes. ([#186](https://github.com/antithesishq/antithesis-plugin/pull/186))
+- OCaml drivers now use the Antithesis OCaml SDK (`antithesis` and `ppx_antithesis`) instead of writing JSON lines by hand. They write assertions and setup complete with the `[%antithesis.*]` extensions, which catalog every assertion so that one that's never reached still fails. ([#190](https://github.com/antithesishq/antithesis-plugin/pull/190))
+
 # Version 0.3.0 (2026-12-07)
 
 - **Breaking**: **No more snouty MCP server**: the plugin no longer ships an agent-plugins `mcp.json`, so platforms that read that file no longer start snouty's MCP server (`snouty mcp`). The skill doesn't use the server: the agent still runs snouty from the command line. If you used the server's tools directly, add `snouty mcp` as a stdio server in your platform's MCP settings. Claude Code never loaded the file, so nothing changes there.
