@@ -66,7 +66,7 @@ Share a volume between pods with one `PersistentVolumeClaim` on `local-path`, `R
 
 ## Build and validate
 
-For the local cluster, build each image for the host, as `<registry>/<name>:<tag>-local`, and list each in the `images:` of every overlay you deploy locally, with `newTag: <tag>-local`, so the local cluster runs native images while the manifests name the launch's ("Launch"). Then run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod: that's by design ("The driver"). Then deploy locally ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, through an overlay that only swaps in the `-local` tags, and remaps the storage class on a cluster other than k3d, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
+For the local cluster, build each image for the host, with plain `docker build`, under its full name; "Launch" rebuilds it for Antithesis. Then run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod: that's by design ("The driver"). Then deploy locally ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, through an overlay that only remaps the storage class on a cluster other than k3d, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
 
 ## Run locally
 
@@ -108,6 +108,6 @@ With the same `--context` and `-n`:
 
 ## Launch
 
-Use the `basic_k8s_test` launcher. `snouty launch` builds and pushes only the config image, so first build each of your images for `linux/amd64`, the only platform Antithesis runs, with `docker build --platform linux/amd64 -t <registry>/<name>:<tag>`, and push it with `docker push <registry>/<name>:<tag>`. If Docker isn't logged in to that registry yet, and it's `registry.<tenant>.antithesis.com`, set up the credential helper (`snouty docker-credential --help`); for another registry, ask the user for its credentials.
+Use the `basic_k8s_test` launcher. `snouty launch` builds and pushes only the config image, so first rebuild each of your images under the same name for `linux/amd64`, the only platform Antithesis runs, with `docker build --platform linux/amd64 -t <registry>/<name>:<tag>`, and push it with `docker push <registry>/<name>:<tag>`. If Docker isn't logged in to that registry yet, and it's `registry.<tenant>.antithesis.com`, set up the credential helper (`snouty docker-credential --help`); for another registry, ask the user for its credentials.
 
 Before launching, check that `--fault-exclusions` matches exactly the pods you mean to exclude. On the local cluster, `kubectl --context <context> -n <namespace> get pods -o name | sed 's#^pod/##' | grep -E '^driver$'` lists the pod names the regex matches.

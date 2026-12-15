@@ -102,8 +102,8 @@ With the same `COMPOSE_FILE`:
 
 Use the `basic_test` launcher. `snouty launch` pushes every image the compose file names from the local image store, as it is, and Antithesis runs only `linux/amd64` images. So before every launch, since a local run rebuilds them for the host, in the config directory:
 
+- Build each image the workload builds outside Compose with `--platform linux/amd64`, first, since a Compose build may start `FROM` one.
 - Run `DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose build`.
-- Build each image the workload builds outside Compose with `--platform linux/amd64`.
 - Pull each image it doesn't build with `docker pull --platform linux/amd64 <image>`. After the launch, `docker pull <image>` again, so local runs get the host's.
 
 Keep `internal: true` out of `docker-compose.yaml`: it breaks the run in Antithesis. If a network there sets it, move the setting into `docker-compose.coverage.yaml` ("Run locally"), so local runs still check that the workload needs no internet.
