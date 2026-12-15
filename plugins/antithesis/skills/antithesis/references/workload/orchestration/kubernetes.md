@@ -26,7 +26,7 @@ Tell the user what you dropped or changed.
 
 ## Every service
 
-Follow the best practices page, and "Resources", "Probes", "Restarts" and "Images" above. When the system needs services started in order, such as a node that joins a seed node, have the dependent pod's command wait in a loop until its dependency serves, then `exec` the program, and wait only on first boot, such as while the data directory is empty, so a node a fault restarted rejoins as it would in production.
+Follow the best practices page, and the rules on resources, probes, restarts and images in "The config directory". When the system needs services started in order, such as a node that joins a seed node, have the dependent pod's command wait in a loop until its dependency serves, then `exec` the program, and wait only on first boot, such as while the data directory is empty, so a node a fault restarted rejoins as it would in production.
 
 ## The driver
 
