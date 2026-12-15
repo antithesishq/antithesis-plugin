@@ -20,6 +20,13 @@ Keep what the prompt adds, such as the behaviors to focus on, where to report, o
 - Explain the workload to the user, with `references/workload/explain.md`.
 - Import the system's 10 most important current guarantees, with `references/properties/MODULE.md`.
 
+### Iterate on a workload with the user
+
+- Explain the workload, with `references/workload/explain.md`.
+- Ask the user what they don't understand, and which actions or guarantees of the system they want tested that aren't. Wait for the answers: the next steps depend on them.
+- Address every answer in one round: answer each question, change the workload for each missing action with `references/workload/MODULE.md`, and collect each guarantee for `references/properties/MODULE.md`.
+- Explain the changed workload again, and repeat until the user asks for no changes. Then add the guarantees you collected, with `references/properties/MODULE.md`.
+
 ### Heal a workload
 
 - Find what changed in the system since the workload last changed, from the version control history of both and any release notes: new, changed and removed APIs, configuration, behaviors and guarantees.
