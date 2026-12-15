@@ -6,9 +6,9 @@
 
 Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver. Also give every service an explicit `image:`: snouty rejects a service without one.
 
-**Bring up the system in order with healthchecks.** When a system service needs another to be up before it starts, such as a node that joins a seed node, give the one it needs a `healthcheck` that passes only once it can serve its dependents, and the dependent service `depends_on` it with `condition: service_healthy`. A dependency on a oneshot setup service, which exits once its work is done ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), uses `condition: service_completed_successfully`. A healthcheck runs inside its container for the whole run, so keep it cheap and rare once the service is up: check often only while it starts, with a short `start_interval`, and use a long `interval` after that.
+**Bring up the system in order with healthchecks.** When a system service needs another to be up before it starts, such as a node that joins a seed node, give the one it needs a `healthcheck` that passes only once it can serve its dependents, and the dependent service `depends_on` it with `condition: service_healthy`. A dependency on a oneshot setup service, which exits once its work is done ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), uses `condition: service_completed_successfully`. A healthcheck runs inside its container for the whole run, so make it cheap once it has passed: have it write a marker file the first time it passes, and only test that file after that. Don't use `start_interval`: Docker Compose refuses it on podman, and podman-compose drops it.
 
-A system service that `kv2` needs up first, with a healthcheck that polls every second while it starts, and every five minutes after:
+A system service that `kv2` needs up first, with a healthcheck that calls the service every 2 seconds until it is ready, then only tests its marker:
 
 ```yaml
 kv1:
@@ -17,10 +17,11 @@ kv1:
   init: true
   image: kv:latest
   healthcheck:
-    test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/ready"]
-    start_period: 2m
-    start_interval: 1s
-    interval: 5m
+    test:
+      - CMD-SHELL
+      - test -f /tmp/healthy || (curl -fsS -o /dev/null http://localhost:8000/ready && touch /tmp/healthy)
+    interval: 2s
+    start_period: 5m
 kv2:
   depends_on:
     kv1: { condition: service_healthy }
