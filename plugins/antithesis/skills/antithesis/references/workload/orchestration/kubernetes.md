@@ -63,7 +63,7 @@ Share a volume between pods with one `PersistentVolumeClaim` on `local-path`, `R
 
 ## Build and validate
 
-Build each image with `docker build --platform linux/amd64` under its full name, since Antithesis runs only x86-64, then run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod: that's by design ("The driver"). Then deploy locally ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
+Build each image with `docker build --platform linux/amd64` under its full name, since Antithesis runs only x86-64. The local cluster runs only images for the host's platform, so on another host, such as an ARM Mac, also build each image the loop imports without `--platform`, under its own tag. Then run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod: that's by design ("The driver"). Then deploy locally ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
 
 ## Run locally
 
@@ -85,7 +85,7 @@ timeout 600 sh -c 'until kubectl -n <namespace> exec <a pod that mounts the clai
 sleep 300 &&
 kubectl -n <namespace> logs driver > <run directory>/driver.log &&
 kubectl -n <namespace> delete pod driver &&
-kubectl -n <namespace> logs --all-containers --prefix --max-log-requests 50 -l <SUT pod label> > <run directory>/system.log &&
+kubectl -n <namespace> logs --all-containers --prefix --tail -1 --max-log-requests 50 -l <SUT pod label> > <run directory>/system.log &&
 # Stop the system gracefully. Only with an operator: stop it first, so it can't scale the SUT back up.
 kubectl -n <namespace> scale deployment <operator> --replicas 0 && kubectl -n <namespace> wait --for=delete pod -l <operator pod label> --timeout 1m &&
 kubectl -n <namespace> scale statefulset,deployment --all --replicas 0 &&
