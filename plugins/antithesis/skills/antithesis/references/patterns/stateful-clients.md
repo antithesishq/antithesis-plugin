@@ -104,7 +104,6 @@ client1:
   container_name: client1
   hostname: client1
   init: true
-  platform: linux/amd64
   build:
     context: ..
     dockerfile: client/Dockerfile

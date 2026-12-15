@@ -41,12 +41,15 @@ In each system service's Antithesis Dockerfile, build the forwarder statically, 
 
 ```dockerfile
 FROM <Rust build image> AS log-forward
-RUN rustup target add x86_64-unknown-linux-musl
-COPY driver/log-forward/ /src/
-RUN cd /src && cargo build --release --target x86_64-unknown-linux-musl
+WORKDIR /src
+COPY driver/log-forward/ .
+RUN target=$(uname -m)-unknown-linux-musl \
+ && rustup target add $target \
+ && cargo build --release --target $target \
+ && cp target/$target/release/log-forward /usr/local/bin/
 
 # In the runtime stage:
-COPY --from=log-forward /src/target/x86_64-unknown-linux-musl/release/log-forward /usr/local/bin/
+COPY --from=log-forward /usr/local/bin/log-forward /usr/local/bin/
 COPY driver/forward-logs /usr/local/bin/
 ENTRYPOINT ["forward-logs", "kv-server"]
 ```

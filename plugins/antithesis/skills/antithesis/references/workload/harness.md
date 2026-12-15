@@ -4,7 +4,7 @@
 
 ## Every service
 
-Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver. Also give every service an explicit `image:`: snouty rejects a service without one.
+Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver. Also give every service an explicit `image:`: snouty rejects a service without one. Don't set `platform:`, so local runs build and pull images for the host; the "Build it" step in `references/launch/MODULE.md` builds them for Antithesis.
 
 **Don't add healthchecks,** even though the best practices page suggests them. A healthcheck is a timer that runs for the whole run: it keeps Antithesis from skipping ahead through idle time, and every probe adds log lines.
 
@@ -31,7 +31,6 @@ driver:
   container_name: driver
   hostname: driver
   init: true
-  platform: linux/amd64
   build:
     context: ..
     dockerfile: driver/Dockerfile
