@@ -107,7 +107,7 @@ client1:
   build:
     context: ..
     dockerfile: client/Dockerfile
-  image: client:latest
+  image: client:antithesis
   environment:
     KV_URLS: http://kv1:8000,http://kv2:8000
 driver:

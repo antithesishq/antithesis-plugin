@@ -4,9 +4,26 @@
 
 `config/` holds `docker-compose.yaml` and the files it mounts. Every service needs an explicit `image:`. snouty rejects services without one.
 
+## Images
+
+Antithesis runs only `linux/amd64` images, and `snouty launch` pushes the images `docker-compose.yaml` names from the local image store, as they are. Keep those images for launches, and give local runs their own, so neither replaces the other's, and nothing else on the machine sees either:
+
+- **Build every image in `docker-compose.yaml`,** under a name of the workload's own, tagged `antithesis`, such as `kv-server:antithesis`. Never name a tag that anything else on the machine uses. Build an image you would otherwise pull from one line:
+
+  ```yaml
+  postgres:
+    build:
+      dockerfile_inline: FROM docker.io/library/postgres:17
+    image: kv-postgres:antithesis
+  ```
+
+- **Build `FROM` another of the workload's images through an additional context,** not its tag, so one build makes both for the same platform: `additional_contexts: {base: "service:kv-base"}` on the service, and `FROM base` in its Dockerfile.
+- **Don't set `platform:`,** except `platform: linux/amd64` on a service whose base image has no build for the host. "Build and validate" sets the platform for launches.
+- **Tag local images `local`.** `docker-compose.coverage.yaml` ("Run locally") gives every service the same name tagged `local`, such as `kv-server:local`, so local runs build for the host.
+
 ## Every service
 
-Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver. Don't set `platform:`, so local runs build and pull images for the host ("Launch"), except `platform: linux/amd64` on a service whose image, or its Dockerfile's base image, has no build for the host.
+Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver.
 
 **Don't add healthchecks,** even though the best practices page suggests them. A healthcheck is a timer that runs for the whole run: it keeps Antithesis from skipping ahead through idle time, and every probe adds log lines.
 
@@ -40,7 +57,7 @@ driver:
   build:
     context: ..
     dockerfile: driver/Dockerfile
-  image: driver:latest
+  image: driver:antithesis
   environment:
     KV_URLS: http://kv1:8000,http://kv2:8000
 ```
@@ -64,11 +81,11 @@ A new volume takes the ownership of its mount point in the image. If a container
 
 ## Build and validate
 
-Run `docker compose build` in the config directory, then `snouty validate <config_dir>`, which also waits for setup complete.
+In the config directory, run `DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose build`, then `snouty validate <config_dir>`, which also waits for setup complete. On a host of another platform, validation runs the images under emulation.
 
 ## Run locally
 
-Add `docker-compose.coverage.yaml` beside `docker-compose.yaml`. It overrides each system service with its coverage Dockerfile, mounts a shared `coverage` volume, and sets the local-loop variables on the driver ("Run the workload" in `references/workload/local-loop.md`):
+Add `docker-compose.coverage.yaml` beside `docker-compose.yaml`. It gives every service its `local` tag ("Images"), overrides each system service with its coverage Dockerfile, mounts a shared `coverage` volume, and sets the local-loop variables on the driver ("Run the workload" in `references/workload/local-loop.md`):
 
 ```yaml
   driver:
@@ -100,11 +117,7 @@ With the same `COMPOSE_FILE`:
 
 ## Launch
 
-Use the `basic_test` launcher. `snouty launch` pushes every image the compose file names from the local image store, as it is, and Antithesis runs only `linux/amd64` images. So before every launch, since a local run rebuilds them for the host, in the config directory:
-
-- Build each image the workload builds outside Compose with `--platform linux/amd64`, first, since a Compose build may start `FROM` one.
-- Run `DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose build`.
-- Pull each image it doesn't build with `docker pull --platform linux/amd64 <image>`. If `docker info` shows Docker's classic image store, `overlay2`, which keeps one platform per tag, `docker pull <image>` again after the launch, so local runs get the host's.
+Use the `basic_test` launcher.
 
 Keep `internal: true` out of `docker-compose.yaml`: it breaks the run in Antithesis. If a network there sets it, move the setting into `docker-compose.coverage.yaml` ("Run locally"), so local runs still check that the workload needs no internet.
 
