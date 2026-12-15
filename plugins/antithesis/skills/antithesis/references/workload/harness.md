@@ -6,26 +6,21 @@
 
 Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver. Also give every service an explicit `image:`: snouty rejects a service without one.
 
-**Bring up the system in order with healthchecks.** When a system service needs another to be up before it starts, such as a node that joins a seed node, give the one it needs a `healthcheck` that passes only once it can serve its dependents, and the dependent service `depends_on` it with `condition: service_healthy`. A dependency on a oneshot setup service, which exits once its work is done ("Shared volumes for out-of-band facts" in `references/workload/driver.md`), uses `condition: service_completed_successfully`. A healthcheck runs inside its container for the whole run, so make it cheap once it has passed: have it write a marker file the first time it passes, and only test that file after that. Don't use `start_interval`: Docker Compose refuses it on podman.
+**Don't add healthchecks,** even though the best practices page suggests them. A healthcheck is a timer that runs for the whole run: it keeps Antithesis from skipping ahead through idle time, and every probe adds log lines.
 
-A system service that `kv2` needs up first, with a healthcheck that calls the service every 2 seconds until it is ready, then only tests its marker:
+**Order startup in the dependent service's command,** only when the system needs it, such as a node that joins a seed node. Wrap the command in a loop that waits until the dependency can serve it, then `exec` the program, so the wait ends once startup is done. Wait only on first boot, such as while the data directory is empty, so a node a fault restarted rejoins as it would in production:
 
 ```yaml
-kv1:
-  container_name: kv1
-  hostname: kv1
-  init: true
-  image: kv:latest
-  healthcheck:
-    test:
-      - CMD-SHELL
-      - test -f /tmp/healthy || (curl -fsS -o /dev/null http://localhost:8000/ready && touch /tmp/healthy)
-    interval: 2s
-    start_period: 5m
 kv2:
-  depends_on:
-    kv1: { condition: service_healthy }
+  command:
+    - sh
+    - -c
+    - |
+      [ -n "$(ls -A /data)" ] || until curl -fsS -o /dev/null http://kv1:8000/ready; do sleep 1; done
+      exec kv-server
 ```
+
+A service that needs a oneshot setup service's files ("Shared volumes for out-of-band facts" in `references/workload/driver.md`) uses `depends_on` with `condition: service_completed_successfully`, which needs no healthcheck.
 
 ## The driver container
 
