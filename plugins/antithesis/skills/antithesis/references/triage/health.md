@@ -21,7 +21,7 @@ This mode checks how the workload spends a run's compute: CPU, log volume, memor
 Check each. Report an issue only with evidence from the run.
 
 - **Busy containers.** `Virtual time per wall time` times the number of containers is below 1, the rule of thumb in `snouty docs show /docs/best_practices/optimizing/`: one simulated machine runs every container, so the ratio falls as containers are added, or a process in the sample uses CPU out of proportion to the work it does. Antithesis fast-forwards only through time when every process is idle, so CPU spent on nothing slows every timeline. Common causes:
-  - A Compose `healthcheck:`. It's a timer that lasts the whole run, and each probe adds log lines. Remove every one, and keep the startup order it gave another way: the driver waits for the service ("Starting up" in `references/workload/driver.md`); a system service that needs another first runs a command that waits in a loop until the dependency serves it, then `exec`s its program; one that needs a oneshot setup service's files uses `depends_on` with `condition: service_completed_successfully`.
+  - A Compose `healthcheck:`. Remove it, and keep the startup order it gave as "Every service" in `references/workload/harness.md` says.
   - A loop that polls or spins while idle: a sidecar's `while true; do ...; sleep 0.1; done`, a SUT worker that busy-waits, a rule that polls. Make it block, or sleep for seconds.
   - Background work configured to run constantly, or a client that retries with no backoff.
   - Code that reads the clock in a tight loop: `RDTSC` and `RDRAND` are expensive in Antithesis.
