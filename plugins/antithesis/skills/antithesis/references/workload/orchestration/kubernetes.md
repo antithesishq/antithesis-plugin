@@ -18,7 +18,7 @@ Tell the user what you dropped or changed.
 
 **Resources.** The requests of every pod together must stay under 1 CPU and 10 GiB of memory, or pods stay `Pending`. Divide them between the pods, such as `cpu: 250m` for each of three SUT replicas, and the driver. Drop limits: a pod that hits its memory limit is killed, a fault Antithesis didn't choose. Keep a memory limit only where the system sizes itself from it, such as a JVM's heap.
 
-**Probes.** Give every SUT pod a readiness probe. Each probe costs CPU for the whole run, and a probe's period never changes, but a `startupProbe` runs only until it first passes: probe often there, such as every 2 seconds, and give the readiness probe a period of a minute or more. The pod can then turn ready up to a minute after it starts, which costs only idle time. Keep liveness probes lenient, or drop them: a paused or throttled node fails a tight one, and Kubernetes kills it, a fault Antithesis didn't choose.
+**Probes.** Keep the SUT's probes as production defines them, since the system may depend on them, and give a SUT pod without a readiness probe one. Keep liveness probes lenient, or drop them: a paused or throttled node fails a tight one, and Kubernetes kills it, a fault Antithesis didn't choose.
 
 **Images.** Name every image fully qualified, with its registry and a tag other than `latest`, or a digest: `docker.io/library/postgres:17`. Never set `imagePullPolicy: Always`: the cluster has no internet. Name each image you build as `<registry>/<name>:<tag>`, with the `registry` from `snouty settings show`, and give each build a new tag, such as the commit, which the build script writes into the manifests. `snouty launch` doesn't push them for Kubernetes ("Launch"). An operator's images that no manifest names need `--param antithesis.images=...` (`snouty launch --help`).
 
@@ -34,7 +34,7 @@ Antithesis can't restart a killed pod: Kubernetes does, with its usual restart p
 
 Run the driver as a bare `Pod` named `driver`, with `restartPolicy: Never`, so its exit with status 0 ends the timeline, and `--fault-exclusions '^driver$'` matches the pod's name. Reach the SUT through Service DNS names, such as `kv-0.kv` for a StatefulSet's pod behind a headless Service.
 
-Antithesis starts testing at the first of setup complete and `kapp deploy` finishing, and kapp counts a pod as done once it's ready (`snouty docs show /docs/setup/kubernetes/`). So have the driver write a file, such as `/tmp/setup-complete`, right after it reports setup complete, and gate the driver's readiness on it. Otherwise kapp can finish while run setup is still going, and every timeline repeats the rest of it.
+Antithesis starts testing at the first of setup complete and `kapp deploy` finishing, and kapp counts a pod as done once it's ready (`snouty docs show /docs/setup/kubernetes/`). So have the driver write a file, such as `/tmp/setup-complete`, right after it reports setup complete, and gate the driver's readiness on it with a `startupProbe`. Otherwise kapp can finish while run setup is still going, and every timeline repeats the rest of it. Once the startup probe passes, the pod is ready, and nothing probes it again.
 
 ```yaml
 apiVersion: v1
@@ -50,9 +50,6 @@ spec:
       env:
         - name: KV_URLS
           value: http://kv-0.kv:8000,http://kv-1.kv:8000
-      readinessProbe:
-        exec: {command: [test, -e, /tmp/setup-complete]}
-        periodSeconds: 60
       startupProbe:
         exec: {command: [test, -e, /tmp/setup-complete]}
         periodSeconds: 2
