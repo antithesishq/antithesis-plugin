@@ -1,0 +1,12 @@
+# Verify a fix
+
+Input: a bug, and the commits or PR that fix it. The bug may come from an Antithesis run or from anywhere else, such as production, an issue or a user's report. Output: whether the fix resolves the bug, shown with Antithesis.
+
+A passing run proves nothing unless the same workload, on the unfixed version, fails, and on the fixed version reaches the bug's trigger.
+
+- **Pin down the failure.** From the bug's evidence, write down its trigger, such as an operation under a fault, and its symptom. For an Antithesis bug, rebuild them as "Characterize the failure" in `references/issues/report.md` says.
+- **Make the workload see it.** Use the property that failed. Without one, add a guarantee assertion that fails on the symptom, with `references/properties/MODULE.md`. Make sure the workload drives the trigger, with `references/workload/MODULE.md`, and add an `assert_reachable` or `assert_sometimes` on the trigger ("Exploration assertions" in `references/properties/assertions.md`). Remove any workload change that avoids the trigger, such as one marked with a link to the bug's report.
+- **Fail before the fix.** Run the workload against the version just before the fix. If an earlier run of the workload as changed in "Make the workload see it", on this version, already failed the property, reuse it. Otherwise launch one with `references/launch/MODULE.md`. If it doesn't fail, the workload doesn't catch the bug: improve it and run again, or report that the fix can't be verified this way.
+- **Pass after the fix.** Launch the same workload against the fixed version, with the same launcher, flags and at least the same compute. The fix is verified when the property passes and the trigger's exploration assertion passes. A failure of the same property is evidence the fix is incomplete: triage it with `references/triage/MODULE.md`.
+- **Check outside Antithesis.** If the bug has a reproducer, run it against both versions.
+- **Report the result.** Give the verdict, `Fixed`, `Not fixed` or `Inconclusive`, where and in the form the request asks, such as a comment on the fix's PR, or otherwise in the session. Include the before and after runs with the property's and trigger's pass/fail counts from `snouty runs properties`, any reproducer results, and what the runs can't show, such as a trigger the workload reaches only rarely. Label each claim as "Draft the report" in `references/issues/report.md` describes, and check them as "Get an independent check" in `references/issues/report.md` says.
