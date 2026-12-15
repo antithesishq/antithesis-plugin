@@ -27,7 +27,7 @@ kv2:
     kv1: { condition: service_healthy }
 ```
 
-The driver has no healthcheck, and depends on nothing: its own waits ("Starting up" in `references/workload/driver.md`) see when the system is ready. Other services can depend on the driver with `condition: service_started`, so it starts first. That waits only for the container to start, not for the driver to listen, so the driver can still miss a node's first output.
+The driver has no healthcheck, and depends on no system service, only on a oneshot setup service whose files it reads: its own waits ("Starting up" in `references/workload/driver.md`) see when the system is ready. Other services can depend on the driver with `condition: service_started`, so it starts first. That waits only for the container to start, not for the driver to listen, so the driver can still miss a node's first output.
 
 ## The driver container
 
