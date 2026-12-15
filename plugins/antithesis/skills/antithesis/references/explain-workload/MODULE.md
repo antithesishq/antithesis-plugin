@@ -15,7 +15,7 @@ Open with: `Antithesis tests <system> by running this workload against it. Antit
 - **Covered.** Each situation the triaged run reached, named as a state of the system, such as `a transfer from an empty account`, with its count from `snouty runs properties`, labeled as hits, not tests (`references/triage/properties.md`). Then the situations not reached yet, and whether a longer run or a workload change would reach each.
 - **Not covered.** What the workload leaves out of scope, and why.
 
-Keep each section simple: a diagram or table, and a sentence or two around it. Where showing everything would crowd it, show a few examples and say how many there are, such as 3 of up to 24 runs on a timeline. In a table with groups, such as actions grouped by kind, collapse each group by default, showing its name and total, so the reader opens the ones they want. Add detail only if the user asks. Leave out the driver's code. Don't invent anything. Say what each number means.
+Keep each section simple: a diagram or table, and a sentence or two around it. Where showing everything would crowd it, show a few examples and say how many there are, such as 3 of the 40 actions in a timeline. In a table with groups, such as actions grouped by kind, collapse each group by default, showing its name and total, so the reader opens the ones they want. Add detail only if the user asks. Leave out the driver's code. Don't invent anything. Say what each number means.
 
 ## Get an independent check
 
