@@ -101,6 +101,8 @@ With the same `COMPOSE_FILE`:
 
 Use the `basic_test` launcher. `snouty launch` pushes every image the compose file names from the local image store, so build them first.
 
+Keep `internal: true` out of `docker-compose.yaml`: it breaks the run in Antithesis. If a network there sets it, move the setting into `docker-compose.coverage.yaml` ("Run locally"), so local runs still check that the workload needs no internet.
+
 Before launching, check that `--fault-exclusions` matches exactly the containers you mean to exclude. This lists the container names the regex matches:
 
 ```bash
