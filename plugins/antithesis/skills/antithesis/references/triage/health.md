@@ -6,7 +6,7 @@ This mode checks how the workload spends a run's compute: CPU, log volume, memor
 
 - **Read the efficiency properties** with `snouty runs properties <run_id> --detail --name <name>`, for each of `Virtual time per wall time`, `Test ran with full parallelism`, `Peak memory usage`, `Customer output volume` and `Logging output was limited`. They report values, not moments (`references/triage/properties.md`).
 - **Classify the workload** as "Classify it" in `references/workload/existing.md` says, and list its containers, or pods on Kubernetes, from its deployment. The driver is the hegel driver, or a test composer workload's driver commands.
-- **Sample a few deep moments,** such as 3 to 5 moments from different timelines, at vtimes well past the workload's start, taken from sampled examples of the workload's assertions. Execute in the run itself while it's ready, or in another ready run. If none is ready, skip the samples, and judge from the properties and counts alone: a debugging session costs more than a short run. At each moment, in the guest, without `--container`, read every process's CPU time and every thread's wait state:
+- **Sample a few deep moments,** such as 3 to 5 moments from different timelines, at vtimes well past the workload's start, taken from sampled examples of the workload's assertions. Execute in the run itself while it's ready, or in another ready run. If none is ready, start and use a debugging session. At each moment, in the guest, without `--container`, read every process's CPU time and every thread's wait state:
 
   ```bash
   mkdir -p /tmp/triage
@@ -15,7 +15,7 @@ This mode checks how the workload spends a run's compute: CPU, log volume, memor
     > "/tmp/triage/sample_$VTIME.txt"
   ```
 
-  `time` is the CPU a process used since it started, and `etimes` its age, so their ratio is its average CPU share over the timeline, which an idle stretch at the moment can't hide. `wchan` shows where each thread sleeps. To see a process's stacks, use the dump its runtime prints on a signal, such as `kill -QUIT` for Go or `kill -3` for the JVM: the command runs on a branch of its own, so a dump that ends the process is fine.
+  `time` is the CPU a process used since it started, and `etimes` its age, so their ratio is its average CPU share over the timeline, which an idle stretch at the moment can't hide. `wchan` shows where each thread sleeps. To see a process's stacks, attach `gdb` where its image has it, as `gdb -p <pid> -batch -ex 'thread apply all bt'`, or use the dump its runtime prints on a signal, such as `kill -QUIT` for Go or `kill -3` for the JVM. The command runs on a branch of its own, so breaking or ending the process is fine.
 
 ## Known issues
 
