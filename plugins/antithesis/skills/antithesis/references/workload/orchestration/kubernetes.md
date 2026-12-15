@@ -2,7 +2,7 @@
 
 Antithesis runs the manifests on a single-node K3s cluster with CoreDNS and the `local-path` storage class, and no Ingress controller, ServiceLB, metrics-server or IPv6 (`snouty docs show /docs/setup/kubernetes/`). Read `snouty docs show /docs/best_practices/k8s_best_practices/` before you write the manifests.
 
-A Kubernetes workload also needs `kubectl`, [k3d](https://k3d.io) and [kapp](https://carvel.dev/kapp/), and `helm` to render a Helm chart. The local loop runs `docker` directly, since k3d needs Docker, not Podman. If one is missing, ask the user to install it.
+A Kubernetes workload also needs `kubectl`, [kapp](https://carvel.dev/kapp/), a local cluster ("Run locally"), and `helm` to render a Helm chart. If one is missing, ask the user to install it.
 
 ## The config directory
 
@@ -16,17 +16,19 @@ Put every resource in one namespace, set explicitly, with a `Namespace` manifest
 
 Tell the user what you dropped or changed.
 
-**Resources.** The requests of every pod together must stay under 1 CPU and 10 GiB of memory, or pods stay `Pending`. Divide them between the pods, such as `cpu: 250m` for each of three SUT replicas, and the driver. Set memory limits, and no CPU limits.
+**Resources.** The requests of every pod together must stay under 1 CPU and 10 GiB of memory, or pods stay `Pending`. Divide them between the pods, such as `cpu: 250m` for each of three SUT replicas, and the driver. Drop limits: a pod that hits its memory limit is killed, a fault Antithesis didn't choose. Keep a memory limit only where the system sizes itself from it, such as a JVM's heap.
 
-**Probes.** Give every SUT pod a readiness probe, with the default period of 10 seconds or longer: each probe costs CPU for the whole run. Keep liveness probes lenient, or drop them: a paused or throttled node fails a tight one, and Kubernetes kills it, a fault Antithesis didn't choose.
-
-**Restarts.** Antithesis can't restart a killed pod: Kubernetes does, with its usual restart policy, so a pod comes back after a crash backoff that grows to 5 minutes. Give the driver's quiescent checks a wait for the nodes that allows for it ("Quiescent checks" in `references/workload/driver.md`).
+**Probes.** Give every SUT pod a readiness probe. Each probe costs CPU for the whole run, and a probe's period never changes, but a `startupProbe` runs only until it first passes: probe often there, such as every 2 seconds, and give the readiness probe a period of a minute or more. The pod can then turn ready up to a minute after it starts, which costs only idle time. Keep liveness probes lenient, or drop them: a paused or throttled node fails a tight one, and Kubernetes kills it, a fault Antithesis didn't choose.
 
 **Images.** Name every image fully qualified, with its registry and a tag other than `latest`, or a digest: `docker.io/library/postgres:17`. Never set `imagePullPolicy: Always`: the cluster has no internet. Name each image you build as `<registry>/<name>:<tag>`, with the `registry` from `snouty settings show`, and give each build a new tag, such as the commit, which the build script writes into the manifests. `snouty launch` doesn't push them for Kubernetes ("Launch"). An operator's images that no manifest names need `--param antithesis.images=...` (`snouty launch --help`).
 
 ## Every service
 
-Follow the best practices page, and the rules on resources, probes, restarts and images in "The config directory". When the system needs services started in order, such as a node that joins a seed node, have the dependent pod's command wait in a loop until its dependency serves, then `exec` the program, and wait only on first boot, such as while the data directory is empty, so a node a fault restarted rejoins as it would in production.
+Follow the best practices page, and the rules on resources, probes and images in "The config directory". When the system needs services started in order, such as a node that joins a seed node, have the dependent pod's command wait in a loop until its dependency serves, then `exec` the program, and wait only on first boot, such as while the data directory is empty, so a node a fault restarted rejoins as it would in production.
+
+## Restarts
+
+Antithesis can't restart a killed pod: Kubernetes does, with its usual restart policy, so a pod comes back after a crash backoff that grows to 5 minutes. Give the driver's quiescent checks a wait for the nodes that allows for it ("Quiescent checks" in `references/workload/driver.md`).
 
 ## The driver
 
@@ -50,9 +52,13 @@ spec:
           value: http://kv-0.kv:8000,http://kv-1.kv:8000
       readinessProbe:
         exec: {command: [test, -e, /tmp/setup-complete]}
+        periodSeconds: 60
+      startupProbe:
+        exec: {command: [test, -e, /tmp/setup-complete]}
+        periodSeconds: 2
+        failureThreshold: 300
       resources:
         requests: {cpu: 100m, memory: 256Mi}
-        limits: {memory: 256Mi}
 ```
 
 A pod's hostname is its name, such as `kv-0`, and faults and logs name pods the same way. Run a pattern's client containers as a StatefulSet behind a headless Service, so each has a stable name, and the driver reaches it as `<pod>.<service>`.
@@ -67,42 +73,41 @@ Build each image with `docker build --platform linux/amd64` under its full name,
 
 ## Run locally
 
-Use a k3d cluster of your own, with its own kubeconfig, so the user's current `kubectl` context never changes. Never deploy to a cluster you didn't create without asking the user. Delete the cluster when you're done with it. An export lasts only for the shell it runs in, so start every command that runs `kubectl` or `kapp` with `export KUBECONFIG=$HOME/.config/k3d/kubeconfig-antithesis-<workload>.yaml`, as its own first line, or kapp and kubectl act on the user's own cluster. Use that path, not `$(k3d kubeconfig write ...)`: if the file is missing, they fail instead of falling back to the user's kubeconfig. Pass `-n <namespace>` to every `kubectl`, since the context's namespace doesn't survive a rewrite of the file.
+Use the local cluster the user already has, such as k3d, kind, minikube or Docker Desktop's. Ask which `kubectl` context it is, and never deploy to another. If they have none, ask them to install one: k3d runs K3s, as Antithesis does. Pass `--context <context>` to every `kubectl`, and `--kubeconfig-context <context>` to every `kapp`, so a change to the user's current context never sends a command elsewhere.
 
-Write the coverage build as a Kustomize overlay outside `config/`, such as `coverage/kustomization.yaml`, that lists each file in `config/manifests/` as a resource, swaps in each system service's coverage image, mounts a `coverage` claim at `/coverage` in every pod, with one directory per pod, such as `/coverage/$(POD_NAME)` from the downward API, created before the process starts, and sets the local-loop variables on the driver ("Run the workload" in `references/workload/local-loop.md`). Write the driver's SDK output to the claim, `ANTITHESIS_SDK_LOCAL_OUTPUT=/coverage/driver/sdk.jsonl`, so it survives the driver's exit.
+Write the coverage build as a Kustomize overlay outside `config/`, such as `coverage/kustomization.yaml`, that lists each file in `config/manifests/` as a resource, swaps in each system service's coverage image, mounts a `coverage` claim at `/coverage` in every pod, with one directory per pod, such as `/coverage/$(POD_NAME)` from the downward API, created before the process starts, and sets the local-loop variables on the driver ("Run the workload" in `references/workload/local-loop.md`). Write the driver's SDK output to the claim, `ANTITHESIS_SDK_LOCAL_OUTPUT=/coverage/driver/sdk.jsonl`, so it survives the driver's exit. Add a pod named `coverage` that only mounts the claim and sleeps, such as `busybox` running `sleep infinity`, to read the claim through.
 
-Name the cluster `antithesis-<workload>`. Before the first run, check `k3d cluster list`: if a cluster of that name already exists, ask the user before you reuse or delete it. Rebuild each image you changed, under a new tag, before every run. Each run starts on a new cluster, so nothing carries over from the last one, such as its coverage or an operator's finalizers. kapp keeps its app record in `-n default`, since the workload's namespace exists only once kapp creates it. If setup complete never arrives, the chain stops and leaves the cluster up to debug. Run this as one command:
+Rebuild each image you changed, under a new tag, before every run, and load it into the cluster: `k3d image import`, `kind load docker-image` or `minikube image load`; Docker Desktop's cluster uses Docker's images. Load every image the overlay names, and every image an operator starts. Each run deletes the last one's app first, so nothing carries over, such as its coverage. kapp keeps its app record in `-n default`, since the workload's namespace exists only once kapp creates it. If setup complete never arrives, the chain stops and leaves the app up to debug. Run this as one command:
 
 ```bash
-export KUBECONFIG=$HOME/.config/k3d/kubeconfig-antithesis-<workload>.yaml
-k3d cluster delete antithesis-<workload>; k3d cluster create antithesis-<workload> --no-lb --kubeconfig-update-default=false \
-  --k3s-arg '--disable=traefik,servicelb,metrics-server@server:0' &&
-k3d kubeconfig write antithesis-<workload> --output "$KUBECONFIG" &&
-k3d image import -c antithesis-<workload> <every image the overlay names, and every image an operator starts> &&
-kubectl kustomize --load-restrictor LoadRestrictionsNone coverage | kapp deploy -n default -a <workload> -f - --yes &&
-timeout 600 kubectl -n <namespace> exec driver -- /opt/antithesis/test/v1/main/first_start_workload &&
-timeout 600 sh -c 'until kubectl -n <namespace> exec <a pod that mounts the claim> -- grep -qs antithesis_setup /coverage/driver/sdk.jsonl; do sleep 5; done' &&
+K="kubectl --context <context> -n <namespace>"
+kapp delete --kubeconfig-context <context> -n default -a <workload> --yes
+kubectl kustomize --load-restrictor LoadRestrictionsNone coverage | kapp deploy --kubeconfig-context <context> -n default -a <workload> -f - --yes &&
+timeout 600 $K exec driver -- /opt/antithesis/test/v1/main/first_start_workload &&
+timeout 600 sh -c "until $K exec coverage -- grep -qs antithesis_setup /coverage/driver/sdk.jsonl; do sleep 5; done" &&
 sleep 300 &&
-kubectl -n <namespace> logs driver > <run directory>/driver.log &&
-kubectl -n <namespace> delete pod driver &&
-kubectl -n <namespace> logs --all-containers --prefix --tail -1 --max-log-requests 50 -l <SUT pod label> > <run directory>/system.log &&
+$K logs driver > <run directory>/driver.log &&
+$K delete pod driver &&
+$K logs --all-containers --prefix --tail -1 --max-log-requests 50 -l <SUT pod label> > <run directory>/system.log &&
 # Stop the system gracefully. Only with an operator: stop it first, so it can't scale the SUT back up.
-kubectl -n <namespace> scale deployment <operator> --replicas 0 && kubectl -n <namespace> wait --for=delete pod -l <operator pod label> --timeout 1m &&
-kubectl -n <namespace> scale statefulset,deployment --all --replicas 0 &&
-kubectl -n <namespace> delete pod -l <SUT pod label> --timeout 2m &&
-docker exec k3d-antithesis-<workload>-server-0 sh -c 'cd /var/lib/rancher/k3s/storage/*_<namespace>_coverage && tar -c .' | tar -x -C <run directory>
+$K scale deployment <operator> --replicas 0 && $K wait --for=delete pod -l <operator pod label> --timeout 1m &&
+$K scale statefulset,deployment --all --replicas 0 &&
+$K delete pod -l <SUT pod label> --timeout 2m &&
+$K exec coverage -- tar -c -C /coverage . | tar -x -C <run directory>
 ```
 
-The chain stops the driver first, so its output holds nothing from the system's shutdown, and saves the logs before it deletes the pods. The last line copies the whole claim from the node. Rename each `<service>/sdk.jsonl` in it to `sdk-<service>.jsonl`, as "Check the behavior" in `references/workload/local-loop.md` expects. kapp waits until every resource is ready, and fails on one that never is: `kubectl -n <namespace> get events` and `kubectl -n <namespace> describe pod <pod>` say why.
+The chain stops the driver first, so its output holds nothing from the system's shutdown, and saves the logs before it deletes the pods. The last line copies the whole claim. Rename each `<service>/sdk.jsonl` in it to `sdk-<service>.jsonl`, as "Check the behavior" in `references/workload/local-loop.md` expects. kapp waits until every resource is ready, and fails on one that never is: `kubectl get events` and `kubectl describe pod <pod>` say why. When you're done, `kapp delete` the app.
 
-- **Logs:** `kubectl -n <namespace> logs <pod>`, and `--previous` for the container before its last restart.
-- **A command in a pod:** `kubectl -n <namespace> exec <pod> -- <command>`.
-- **Exit status:** `kubectl -n <namespace> get pod driver`, which shows `Completed` after an exit with status 0.
-- **A clean stop:** `kubectl -n <namespace> delete pod <pod>` returns well before the 30-second grace period ends, and `kubectl -n <namespace> logs` beforehand, with `-f`, shows a clean shutdown.
-- **Restart and pause:** `kubectl -n <namespace> delete pod <pod>` restarts it. To pause one, `docker exec k3d-antithesis-<workload>-server-0 kill -STOP <pid>`, then `-CONT`, with the PID from `ps` there.
+With the same `--context` and `-n`:
+
+- **Logs:** `kubectl logs <pod>`, and `--previous` for the container before its last restart.
+- **A command in a pod:** `kubectl exec <pod> -- <command>`.
+- **Exit status:** `kubectl get pod driver`, which shows `Completed` after an exit with status 0.
+- **A clean stop:** `kubectl delete pod <pod>` returns well before the 30-second grace period ends, and `kubectl logs -f` beforehand shows a clean shutdown.
+- **Restart and pause:** `kubectl delete pod <pod>` restarts it. To pause one, `kill -STOP` its process on the node, then `-CONT`, such as `docker exec k3d-<cluster>-server-0 kill -STOP <pid>` on k3d, with the PID from `ps` there.
 
 ## Launch
 
 Use the `basic_k8s_test` launcher. `snouty launch` builds and pushes only the config image, so push each image you built first, with `docker push <registry>/<name>:<tag>`. If Docker isn't logged in to that registry yet, and it's `registry.<tenant>.antithesis.com`, set up the credential helper (`snouty docker-credential --help`); for another registry, ask the user for its credentials.
 
-Before launching, check that `--fault-exclusions` matches exactly the pods you mean to exclude. On the local cluster, `kubectl -n <namespace> get pods -o name | sed 's#^pod/##' | grep -E '^driver$'` lists the pod names the regex matches.
+Before launching, check that `--fault-exclusions` matches exactly the pods you mean to exclude. On the local cluster, `kubectl --context <context> -n <namespace> get pods -o name | sed 's#^pod/##' | grep -E '^driver$'` lists the pod names the regex matches.

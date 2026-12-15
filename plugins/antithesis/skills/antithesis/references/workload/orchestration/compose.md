@@ -4,8 +4,6 @@
 
 `config/` holds `docker-compose.yaml` and the files it mounts. Every service needs an explicit `image:`. snouty rejects services without one.
 
-**Restarts.** Antithesis restarts a killed or stopped container after the time the fault chose. Give no service a `restart:` policy: Compose would bring it back early, cancelling the fault.
-
 ## Every service
 
 Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver.
@@ -25,6 +23,10 @@ kv2:
 ```
 
 A service that needs a oneshot setup service's files ("Shared volumes for out-of-band facts" in `references/workload/driver.md`) uses `depends_on` with `condition: service_completed_successfully`, which needs no healthcheck.
+
+## Restarts
+
+Antithesis restarts a killed or stopped container after the time the fault chose. Give no service a `restart:` policy: Compose would bring it back early, cancelling the fault.
 
 ## The driver
 
