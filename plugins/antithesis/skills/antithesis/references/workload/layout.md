@@ -19,7 +19,7 @@ Every other image the workload builds, such as the instrumented SUT, gets its ow
 
 ## The README
 
-Keep `antithesis/README.md` short and current. For each workload, it says what the workload tests and what it leaves out of scope, and why, what the driver does and which properties it checks, how to build, run locally and launch it, and any known findings it works around.
+Keep `antithesis/README.md` short and current. For each workload, it says what the workload tests, what the driver does and which properties it checks, how to build, run locally and launch it, and any known findings it works around.
 
 ## The scripts
 
