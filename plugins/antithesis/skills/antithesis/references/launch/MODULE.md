@@ -6,6 +6,7 @@ Input: a workload to run in Antithesis, and optionally the launcher, compute bud
 
 - **Pick the workload.** Work out from context which workload to launch and where its config directory is. If it's unclear, ask.
 - **Check the config directory.** `snouty launch` copies all of it into the config image, so it should only contain a docker-compose.yaml (or Kubernetes manifest), any files referenced in mounts, and any environment files (like .env). Consider using a `.dockerignore` if you can't restructure the config directory.
+- **Remove `internal: true`.** A network in `docker-compose.yaml` set `internal: true` cuts the containers off from the internet when testing locally, but breaks the run in Antithesis, which has no internet anyway. Remove the setting from every network before you launch, and tell the user you did.
 - **Build it.** For a Docker Compose workload, run `docker compose build` in the config directory.
 - **Validate it.** Run `snouty validate <config_dir>` and continue only once it passes.
 - **Pick the launcher.** Use `basic_test` for Docker Compose and `basic_k8s_test` for Kubernetes, unless the user names another.
