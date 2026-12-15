@@ -72,6 +72,14 @@ snouty runs search <run_id> --count 'filter(ev => ev.fault
   && [ev.fault.affected_nodes, ev.fault.details?.partitions].flat(2).includes("driver"))'
 ```
 
+## External dependencies
+
+The Antithesis environment has no internet access, so put every external service the system calls ("List the system's whole surface" in `references/workload/surface.md`) in the deployment, as a service like the others. Prefer the real service's container image, then a maintained emulator, then a mock you write. For the catalog and ready-made Compose blocks, which translate to Kubernetes manifests, run `snouty docs show /docs/reference/dependencies/`.
+
+Give each dependency its own container, and don't fault-exclude it, so Antithesis faults it independently (`references/antithesis/faults.md`): bugs often live in how the system handles a dependency that is slow, failing or restarting. Keep each dependency's state on disk, so a kill doesn't empty it: use a volume or the emulator's persistence flag, and back a mock you write with SQLite or an embedded key-value store. If a dependency can't persist its state, either launch with `--fault-tolerance resilient`, which never kills a container, or exclude the dependency from faults.
+
+A mock you write is part of the test. Have it return the real service's errors, throttling and weaker guarantees, so the system's error paths run. Don't write properties that assume more than the real service promises ("Make it checkable" in `references/properties/MODULE.md`).
+
 ## Debug tools
 
 To debug a failure, you run commands at a moment in a container with `snouty runs exec` (`references/debug/MODULE.md`). In the Antithesis environment, exec can only access tools included in the image. So ensure that workload images contain useful debugging tools such as `curl`, `jq`, and the SUT's admin or inspection CLI, such as `fdbcli`, `etcdctl`, or `psql`.
