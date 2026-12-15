@@ -66,7 +66,7 @@ Share a volume between pods with one `PersistentVolumeClaim` on `local-path`, `R
 
 ## Build and validate
 
-Build each image with `docker build --platform linux/amd64` under its full name, since Antithesis runs only x86-64. On another host, such as an ARM Mac, the local cluster needs x86-64 emulation to run them: if their pods fail to start with an exec format error or a platform mismatch, ask the user for an x86-64 machine to run the loop on. Then run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod: that's by design ("The driver"). Then deploy locally ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
+Build each image with `docker build --platform linux/amd64` under its full name, since Antithesis runs only x86-64. On another host, such as an ARM Mac, the local cluster needs x86-64 emulation to run them: if their pods fail to start with an exec format error or a platform mismatch, ask the user for an x86-64 machine to run the loop on. Then run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod: that's by design ("The driver"). Then deploy locally ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, through an overlay that only remaps the storage class on a cluster other than k3d, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
 
 ## Run locally
 
@@ -78,8 +78,8 @@ Rebuild each image you changed, under a new tag, before every run, and load it i
 
 ```bash
 K() { kubectl --context <context> -n <namespace> "$@"; }
-# Only with an operator: start it again, so it can clear its finalizers before the delete.
-K scale deployment <operator> --replicas 1
+# Only with an operator: start it again, and delete its custom resources while it runs, so it clears their finalizers.
+K scale deployment <operator> --replicas 1; K delete <custom resource kind> --all --timeout 2m
 kapp delete --kubeconfig-context <context> -n default -a antithesis-<workload> --yes
 kubectl kustomize --load-restrictor LoadRestrictionsNone coverage |
   kapp deploy --kubeconfig-context <context> -n default -a antithesis-<workload> -f - --yes &&
@@ -96,7 +96,7 @@ K delete pod -l <SUT pod label> --timeout 2m &&
 K exec coverage -- tar -c -C /coverage . | tar -x -C <run directory>
 ```
 
-The chain stops the driver first, so its output holds nothing from the system's shutdown, and saves the logs before it deletes the pods. The last line copies the whole claim. Rename each `<service>/sdk.jsonl` in it to `sdk-<service>.jsonl`, as "Check the behavior" in `references/workload/local-loop.md` expects. kapp waits until every resource is ready, and fails on one that never is: `kubectl get events` and `kubectl describe pod <pod>` say why. When you're done, `kapp delete` the app, with any operator scaled back up first.
+The chain stops the driver first, so its output holds nothing from the system's shutdown, and saves the logs before it deletes the pods. The last line copies the whole claim. Rename each `<service>/sdk.jsonl` in it to `sdk-<service>.jsonl`, as "Check the behavior" in `references/workload/local-loop.md` expects. kapp waits until every resource is ready, and fails on one that never is: `kubectl get events` and `kubectl describe pod <pod>` say why. When you're done, `kapp delete` the app, after the same two operator steps.
 
 With the same `--context` and `-n`:
 
