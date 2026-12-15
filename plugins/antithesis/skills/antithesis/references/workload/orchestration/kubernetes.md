@@ -18,7 +18,7 @@ Tell the user what you dropped or changed.
 
 **Resources.** The requests of every pod together must stay under 1 CPU and 10 GiB of memory, or pods stay `Pending`. Divide them between the pods, such as `cpu: 250m` for each of three SUT replicas, and the driver. Set memory limits, and no CPU limits.
 
-**Probes.** Give every SUT pod a readiness probe. Keep liveness probes lenient, or drop them: a paused or throttled node fails a tight one, and Kubernetes kills it, a fault Antithesis didn't choose.
+**Probes.** Give every SUT pod a readiness probe, with the default period of 10 seconds or longer: each probe costs CPU for the whole run. Keep liveness probes lenient, or drop them: a paused or throttled node fails a tight one, and Kubernetes kills it, a fault Antithesis didn't choose.
 
 **Restarts.** Antithesis can't restart a killed pod: Kubernetes does, with its usual restart policy, so a pod comes back after a crash backoff that grows to 5 minutes. Give the driver's quiescent checks a wait for the nodes that allows for it ("Quiescent checks" in `references/workload/driver.md`).
 
@@ -50,7 +50,6 @@ spec:
           value: http://kv-0.kv:8000,http://kv-1.kv:8000
       readinessProbe:
         exec: {command: [test, -e, /tmp/setup-complete]}
-        periodSeconds: 2
       resources:
         requests: {cpu: 100m, memory: 256Mi}
         limits: {memory: 256Mi}

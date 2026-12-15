@@ -61,7 +61,7 @@ Launch every run of the workload with the launcher in "Launch" in `references/wo
 --fault-exclusions '^driver$'
 ```
 
-`--fault-tolerance` picks the fault profile (`references/antithesis/faults.md`). `high_availability` kills, stops and partitions nodes. Use `resilient` only for a system that isn't meant to survive losing a node or a partition, such as a single-node system; it pauses containers and degrades the network, but never kills or partitions them.
+`--fault-tolerance` picks the fault profile (`references/antithesis/faults.md`). `high_availability` kills, stops and partitions nodes. Use `resilient` only for a system that isn't meant to survive losing a node or a partition, such as a single-node system; it pauses nodes and degrades the network, but never kills or partitions them.
 
 `--fault-exclusions` keeps the driver out of faults ("Excluding containers" in `references/antithesis/faults.md`). `^driver$` relies on the driver's name being exactly `driver` ("The driver" in `references/workload/orchestration/<orchestration>.md`).
 
