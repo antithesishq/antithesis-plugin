@@ -104,7 +104,7 @@ Use the `basic_test` launcher. `snouty launch` pushes every image the compose fi
 
 - Build each image the workload builds outside Compose with `--platform linux/amd64`, first, since a Compose build may start `FROM` one.
 - Run `DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose build`.
-- Pull each image it doesn't build with `docker pull --platform linux/amd64 <image>`. After the launch, `docker pull <image>` again, so local runs get the host's.
+- Pull each image it doesn't build with `docker pull --platform linux/amd64 <image>`. If `docker info` shows Docker's classic image store, `overlay2`, which keeps one platform per tag, `docker pull <image>` again after the launch, so local runs get the host's.
 
 Keep `internal: true` out of `docker-compose.yaml`: it breaks the run in Antithesis. If a network there sets it, move the setting into `docker-compose.coverage.yaml` ("Run locally"), so local runs still check that the workload needs no internet.
 
