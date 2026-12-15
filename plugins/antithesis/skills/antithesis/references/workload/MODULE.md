@@ -2,7 +2,7 @@
 
 Input: a system to test in Antithesis, and optionally the behaviors to focus on.
 
-If the system already has a workload, follow `references/workload/existing.md` instead of "Steps".
+If the system already has a workload, follow `references/workload/existing.md` instead of "Steps". To explain a workload to the user, follow `references/workload/explain.md`.
 
 ## Compute budget
 
