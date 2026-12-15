@@ -72,28 +72,31 @@ Build each image with `docker build --platform linux/amd64` under its full name,
 
 Use the local cluster the user already has, such as k3d, kind, minikube or Docker Desktop's. Ask which `kubectl` context it is, and never deploy to another. If they have none, ask them to install one: k3d runs K3s, as Antithesis does. Pass `--context <context>` to every `kubectl`, and `--kubeconfig-context <context>` to every `kapp`, so a change to the user's current context never sends a command elsewhere.
 
-Write the coverage build as a Kustomize overlay outside `config/`, such as `coverage/kustomization.yaml`, that lists each file in `config/manifests/` as a resource, swaps in each system service's coverage image, mounts a `coverage` claim at `/coverage` in every pod, with one directory per pod, such as `/coverage/$(POD_NAME)` from the downward API, created before the process starts, and sets the local-loop variables on the driver ("Run the workload" in `references/workload/local-loop.md`). Write the driver's SDK output to the claim, `ANTITHESIS_SDK_LOCAL_OUTPUT=/coverage/driver/sdk.jsonl`, so it survives the driver's exit. Add a pod named `coverage` that only mounts the claim and sleeps, such as `busybox` running `sleep infinity`, to read the claim through.
+Write the coverage build as a Kustomize overlay outside `config/`, such as `coverage/kustomization.yaml`, that lists each file in `config/manifests/` as a resource, swaps in each system service's coverage image, mounts a `coverage` claim at `/coverage` in every pod, with one directory per pod, such as `/coverage/$(POD_NAME)` from the downward API, created before the process starts, and sets the local-loop variables on the driver ("Run the workload" in `references/workload/local-loop.md`). Write the driver's SDK output to the claim, `ANTITHESIS_SDK_LOCAL_OUTPUT=/coverage/driver/sdk.jsonl`, so it survives the driver's exit. Add a pod named `coverage` that only mounts the claim and sleeps, such as `busybox` running `sleep infinity`, to read the claim through. On a cluster other than k3d, which has no `local-path`, the overlay also sets every claim's `storageClassName` to the cluster's default class, from `kubectl get storageclass`.
 
-Rebuild each image you changed, under a new tag, before every run, and load it into the cluster: `k3d image import`, `kind load docker-image` or `minikube image load`; Docker Desktop's cluster uses Docker's images. Load every image the overlay names, and every image an operator starts. Each run deletes the last one's app first, so nothing carries over, such as its coverage. kapp keeps its app record in `-n default`, since the workload's namespace exists only once kapp creates it. If setup complete never arrives, the chain stops and leaves the app up to debug. Run this as one command:
+Rebuild each image you changed, under a new tag, before every run, and load it into the cluster: `k3d image import`, `kind load docker-image` or `minikube image load`; Docker Desktop's cluster uses Docker's images. Load every image the overlay names, and every image an operator starts. Name the app `antithesis-<workload>`. Before the first run, check `kapp list -n default`: if an app of that name exists and you didn't create it, ask the user before you touch it. Each run deletes the last one's app first, so nothing carries over, such as its coverage. kapp keeps its app record in `-n default`, since the workload's namespace exists only once kapp creates it. If setup complete never arrives, the chain stops and leaves the app up to debug. Run this as one command:
 
 ```bash
-K="kubectl --context <context> -n <namespace>"
-kapp delete --kubeconfig-context <context> -n default -a <workload> --yes
-kubectl kustomize --load-restrictor LoadRestrictionsNone coverage | kapp deploy --kubeconfig-context <context> -n default -a <workload> -f - --yes &&
-timeout 600 $K exec driver -- /opt/antithesis/test/v1/main/first_start_workload &&
-timeout 600 sh -c "until $K exec coverage -- grep -qs antithesis_setup /coverage/driver/sdk.jsonl; do sleep 5; done" &&
+K() { kubectl --context <context> -n <namespace> "$@"; }
+# Only with an operator: start it again, so it can clear its finalizers before the delete.
+K scale deployment <operator> --replicas 1
+kapp delete --kubeconfig-context <context> -n default -a antithesis-<workload> --yes
+kubectl kustomize --load-restrictor LoadRestrictionsNone coverage |
+  kapp deploy --kubeconfig-context <context> -n default -a antithesis-<workload> -f - --yes &&
+timeout 600 kubectl --context <context> -n <namespace> exec driver -- /opt/antithesis/test/v1/main/first_start_workload &&
+timeout 600 sh -c 'until kubectl --context <context> -n <namespace> exec coverage -- grep -qs antithesis_setup /coverage/driver/sdk.jsonl; do sleep 5; done' &&
 sleep 300 &&
-$K logs driver > <run directory>/driver.log &&
-$K delete pod driver &&
-$K logs --all-containers --prefix --tail -1 --max-log-requests 50 -l <SUT pod label> > <run directory>/system.log &&
+K logs driver > <run directory>/driver.log &&
+K delete pod driver &&
+K logs --all-containers --prefix --tail -1 --max-log-requests 50 -l <SUT pod label> > <run directory>/system.log &&
 # Stop the system gracefully. Only with an operator: stop it first, so it can't scale the SUT back up.
-$K scale deployment <operator> --replicas 0 && $K wait --for=delete pod -l <operator pod label> --timeout 1m &&
-$K scale statefulset,deployment --all --replicas 0 &&
-$K delete pod -l <SUT pod label> --timeout 2m &&
-$K exec coverage -- tar -c -C /coverage . | tar -x -C <run directory>
+K scale deployment <operator> --replicas 0 && K wait --for=delete pod -l <operator pod label> --timeout 1m &&
+K scale statefulset,deployment --all --replicas 0 &&
+K delete pod -l <SUT pod label> --timeout 2m &&
+K exec coverage -- tar -c -C /coverage . | tar -x -C <run directory>
 ```
 
-The chain stops the driver first, so its output holds nothing from the system's shutdown, and saves the logs before it deletes the pods. The last line copies the whole claim. Rename each `<service>/sdk.jsonl` in it to `sdk-<service>.jsonl`, as "Check the behavior" in `references/workload/local-loop.md` expects. kapp waits until every resource is ready, and fails on one that never is: `kubectl get events` and `kubectl describe pod <pod>` say why. When you're done, `kapp delete` the app.
+The chain stops the driver first, so its output holds nothing from the system's shutdown, and saves the logs before it deletes the pods. The last line copies the whole claim. Rename each `<service>/sdk.jsonl` in it to `sdk-<service>.jsonl`, as "Check the behavior" in `references/workload/local-loop.md` expects. kapp waits until every resource is ready, and fails on one that never is: `kubectl get events` and `kubectl describe pod <pod>` say why. When you're done, `kapp delete` the app, with any operator scaled back up first.
 
 With the same `--context` and `-n`:
 

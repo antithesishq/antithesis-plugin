@@ -57,7 +57,7 @@ sha256sum -c --quiet parts.sha256 && cat part.* | gunzip > data.db
 - **Encode with base64 in 1 MB lines.** Raw binary arrives corrupted, a line over about 9 MB is dropped, and short lines are slow.
 - **Check every part.** An exec can drop output lines and still exit 0.
 - **Download parts of about 10 MB, 20 at a time.** That was fastest: 200 MB in under a minute, where one exec streams only a few hundred KB/s. The parts exist only on the first exec's branch.
-- **Freeze writers first** with `podman pause`, as above, so the file doesn't change under you. Kubernetes pods don't show in `podman`: `kill -STOP` the pod's processes instead, with the PID from `crictl inspect -o go-template --template '{{.info.pid}}' $(crictl ps -q --label io.kubernetes.pod.name=<pod>)`. Execs run on throwaway branches, so this changes nothing else.
+- **Freeze writers first** with `podman pause`, as above, so the file doesn't change under you. Kubernetes pods don't show in `podman`: `kill -STOP` every process in the pod's container instead, `kill -STOP $(pgrep --ns $P --nslist pid)`, with `P` from `crictl inspect -o go-template --template '{{.info.pid}}' $(crictl ps -q --label io.kubernetes.pod.name=<pod>)`. Execs run on throwaway branches, so this changes nothing else.
 - The file must exist at the moment you run at. Run any command that writes it in the first exec.
 
 ## When you're done
