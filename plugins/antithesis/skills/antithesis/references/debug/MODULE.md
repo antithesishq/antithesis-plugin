@@ -8,13 +8,13 @@ For a property failure, find its passing and failing moments with `snouty runs s
 
 ## Choosing a run to execute commands in
 
-Any ready run on the same performance tier as the moment's run can execute commands with `--source-run-id`. Read a run's tier with `snouty runs show <run_id> --json | jq -r '.parameters["antithesis.performance_tier"]'`, and skip ready runs on another tier. A debugging session (launcher `debugging`) runs on the tier of the run it debugs, which its `antithesis.debugging.run_id` parameter names; its own `antithesis.performance_tier` can be wrong, so read the tier from that run. A run that already has the moment warm saves rewarming time:
+Any ready debugging session (launcher `debugging`) on the same performance tier as the moment's run can execute commands with `--source-run-id`. Never use a test run for another run's moments. A session runs on the tier of the run it debugs, which its `antithesis.debugging.run_id` parameter names: read that run's tier with `snouty runs show <run_id> --json | jq -r '.parameters["antithesis.performance_tier"]'`, since the session's own can be wrong. A session that already has the moment warm saves rewarming time:
 
-- Prefer a ready run that has already rewarmed the moment. Check with `snouty runs search <run_id> --count 'filter(ev => ev.moment.input_hash == "<hash>")'`; non-zero means every moment of that branch is warm.
-- Prefer reusing a ready run over starting a new one.
-- If no existing run is available, start a debugging session with `snouty debug`. Always pass a `--duration`: booting a session and rewarming a deep moment can take 20 to 30 minutes, so pass at least `1h` for a moment past vtime 100 or of unknown depth.
+- Prefer a ready session that has already rewarmed the moment. Check with `snouty runs search <run_id> --count 'filter(ev => ev.moment.input_hash == "<hash>")'`; non-zero means every moment of that branch is warm.
+- Prefer reusing a ready session over starting a new one.
+- If none is available, start one with `snouty debug`. Always pass a `--duration`: booting a session and rewarming a deep moment can take 20 to 30 minutes, so pass at least `1h` for a moment past vtime 100 or of unknown depth.
 
-When an example or counterexample appears in a run still in progress, the moment is warm there, so run commands in that run. Once the run ends, pick a run with the policy above. A new debugging session takes minutes to get ready, so don't block on it: wait with `snouty runs wait --until ready` in the background, and meanwhile read the timeline's logs with `snouty runs logs` and start on a reproducer.
+When an example or counterexample appears in a run still in progress, the moment is warm there, so run commands in that run. Once the run ends, pick a session with the policy above. A new debugging session takes minutes to get ready, so don't block on it: wait with `snouty runs wait --until ready` in the background, and meanwhile read the timeline's logs with `snouty runs logs` and start on a reproducer.
 
 Executing commands doesn't keep a run alive. If the run exits while you debug, pick a new one with this policy and continue.
 

@@ -6,7 +6,7 @@ This mode checks how the workload spends a run's compute: CPU, log volume, memor
 
 - **Read the efficiency properties** with `snouty runs properties <run_id> --detail --name <name>`, for each of `Virtual time per wall time`, `Test ran with full parallelism`, `Peak memory usage`, `Customer output volume` and `Logging output was limited`. They report values, not moments (`references/triage/properties.md`).
 - **Classify the workload** as "Classify it" in `references/workload/existing.md` says, and list its containers, or pods on Kubernetes, from its deployment. The driver is the hegel driver, or a test composer workload's driver commands.
-- **Sample a few deep moments,** such as 3 to 5 moments from different timelines, at vtimes well past the workload's start, taken from sampled examples of the workload's assertions. Execute in the run itself while it's ready, or in another ready run. If none is ready, start and use a debugging session. At each moment, in the guest, without `--container`, read every process's CPU time and every thread's wait state:
+- **Sample a few deep moments,** such as 3 to 5 moments from different timelines, at vtimes well past the workload's start, taken from sampled examples of the workload's assertions. Execute in the run itself while it's ready, or else in a debugging session, picked as `references/debug/MODULE.md` says. At each moment, in the guest, without `--container`, read every process's CPU time and every thread's wait state:
 
   ```bash
   mkdir -p /tmp/triage
