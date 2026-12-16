@@ -12,7 +12,7 @@ Give your coding agent this prompt:
 Download https://raw.githubusercontent.com/antithesishq/antithesis-plugin/main/QUICKSTART.md and follow it.
 ```
 
-It finds or signs up for your Antithesis tenant, installs snouty and this plugin, and puts your system under test.
+The agent asks for your Antithesis tenant and the system to test, installs snouty and this plugin, and puts the system under test. Without a tenant, it can build and validate a workload locally.
 
 ## Install
 
