@@ -1,7 +1,7 @@
 <!-- Each version is a top-level `# Version` section, newest first, below these comments. -->
 <!-- markdownlint-disable-file MD025 -->
 
-# Version 0.3.1 (2026-12-15)
+# Version 0.4.0 (2026-12-15)
 
 - The workload module supports Kubernetes. Its first step is now to pick the orchestration. It chooses Docker Compose, even for projects that deploy on Kubernetes, unless the user asks for Kubernetes or the behavior under test depends on it. Compose and Kubernetes details each have their own page, and the agent reads only the one that applies. The Kubernetes page covers rendering Helm or Kustomize into raw manifests, trimming them to fit Antithesis, a local cluster loop, pushing images and the `basic_k8s_test` launcher. The launch module detects the orchestration from the config directory. The debug module uses `kubectl exec` in the guest for pods, and extracts files from the guest by pausing the container first ([#142](https://github.com/antithesishq/antithesis-plugin/pull/142))
 - New `issues` module, with two pages:
