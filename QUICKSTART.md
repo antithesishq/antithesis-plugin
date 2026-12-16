@@ -7,7 +7,7 @@ description: Take a user from nothing to testing their system with Antithesis. I
 
 ## Interview
 
-Ask the user these questions, one at a time, and wait for each answer:
+Get answers to these questions from the user:
 
 - **Tenant.** `Do you have an Antithesis tenant, and what is it?` Get the name from the tenant's domain, the `foobar` in `foobar.antithesis.com`, not the name the tenant's pages show, which can differ. If they have no tenant, offer two paths: sign up at <https://antithesis.com/product/signup/teams/> and come back with the tenant, or go local-only, building and validating a workload on this machine and launching it once they have a tenant.
 - **System.** `What do you want to put under test?` Get a repository, a directory, or a description. Suggest the working directory if it holds a project.
