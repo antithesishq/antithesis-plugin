@@ -14,7 +14,7 @@ Get answers to these questions from the user:
 
 ## Set up
 
-- **Install snouty.** On a platform with its own setup page under `Install` in <https://github.com/antithesishq/antithesis-plugin#install>, such as Replit, install snouty as that page says: Replit's preinstalled `snouty` talks to the wrong backend. Otherwise, if `snouty --version` fails, install it with `Install snouty` in <https://github.com/antithesishq/snouty#install-snouty>. Check that Docker or Podman with Compose, and `jq`, are installed too.
+- **Install snouty.** If `snouty --version` fails, install it with `Install snouty` in <https://github.com/antithesishq/snouty#install-snouty>. Check that Docker or Podman with Compose, and `jq`, are installed too.
 - **Sign in.** Skip this step when local-only. Ask the user to run `snouty login --tenant <tenant>` in their own terminal: it reads the credential only at an interactive terminal, and stores it securely. Then run `snouty doctor`, and fix what it reports before going on.
 - **Install the plugin.** Run the commands for your harness from `Install` in <https://github.com/antithesishq/antithesis-plugin#install>. If the `antithesis` skill doesn't load in this session, ask the user to restart the agent, and to prompt it with the next step.
 
