@@ -26,7 +26,7 @@ Only fault what the system claims to survive. A point that fakes a failure the s
 
 A crash point SIGKILLs its own process: `kill(getpid(), SIGKILL)`. Never panic, abort or exit nonzero: `No unexpected crashes` and `No unexpected container exits` count those as bugs.
 
-Nothing would bring the process back. Antithesis restarts only the nodes its own faults stopped, a Kubernetes pod's crash backoff grows to 5 minutes, and the kernel ignores a SIGKILL that PID 1 of a container sends itself. So run the server under a wrapper, as the container's main process, that restarts it in place after a crash point and otherwise passes signals and the exit status on:
+Restarting the whole container is too slow or too fragile: a Kubernetes pod's crash backoff grows to 5 minutes, a Compose service needs a restart policy, and the kernel ignores a SIGKILL that PID 1 of a container sends itself. So run the server under a wrapper, as the container's main process, that restarts it in place after a crash point and otherwise passes signals and the exit status on:
 
 ```sh
 #!/bin/sh

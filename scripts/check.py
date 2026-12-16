@@ -6,10 +6,13 @@ See report.py for the environment settings every check follows.
 """
 
 import argparse
+import hashlib
+import importlib.util
 import json
 import re
 import shutil
 import sys
+import tarfile
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
@@ -289,6 +292,31 @@ def references_() -> int:
 @check
 def prose_() -> int:
     return prose.main()
+
+
+@check
+def package() -> int:
+    """The release tarball holds exactly the files that SHA256SUMS lists, with those hashes."""
+    spec = importlib.util.spec_from_file_location("package_plugin", ROOT / "scripts/package-plugin.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with tempfile.TemporaryDirectory() as out:
+        module.package(Path(out))
+        lines = (Path(out) / module.SUMS).read_text().splitlines()
+        listed = {path: digest for digest, path in (line.split("  ", 1) for line in lines)}
+        with tarfile.open(Path(out) / module.TARBALL) as tar:
+            packed = {
+                m.name: hashlib.sha256(f.read()).hexdigest()
+                for m in tar.getmembers()
+                if (f := tar.extractfile(m))
+            }
+    if packed != listed or not listed:
+        error("package", f"{module.TARBALL} doesn't match {module.SUMS}", "scripts/package-plugin.py")
+        return 1
+    if VERBOSE:
+        say(f"{module.TARBALL} holds {len(packed)} files, and {module.SUMS} lists each one")
+    return 0
 
 
 @check
