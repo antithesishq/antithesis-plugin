@@ -4,6 +4,16 @@ This plugin gives a coding agent an entry point to any task involving [Antithesi
 
 Generally, you'll want to include a prompt of the form "Use Antithesis to test this PR, then triage and debug any failures you find."
 
+## Quickstart
+
+Give your coding agent this prompt:
+
+```text
+Download https://raw.githubusercontent.com/antithesishq/antithesis-plugin/main/QUICKSTART.md and follow it.
+```
+
+The agent asks for your Antithesis tenant and the system to test, installs snouty and this plugin, and puts the system under test. Without a tenant, it can build and validate a workload locally.
+
 ## Install
 
 - Claude Code:
