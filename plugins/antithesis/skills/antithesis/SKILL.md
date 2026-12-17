@@ -6,7 +6,7 @@ argument-hint: "[triage|debug|issues|workload|launch|properties] <prompt>"
 
 # Antithesis
 
-Plugin version: `0.3.0`
+Plugin version: `0.3.1`
 
 ## Before starting
 
