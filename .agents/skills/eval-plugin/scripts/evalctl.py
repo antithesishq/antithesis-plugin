@@ -241,7 +241,7 @@ def cmd_tail(a) -> None:
 
 
 def cmd_result(a) -> None:
-    """Print the final result text of the session's last invocation."""
+    """Print the result texts of the session's last invocation."""
     for f in reversed(log_files(a.data, a.name)):
         with open(f) as lines:
             events = list(read_jsonl(lines))
@@ -258,18 +258,30 @@ def cmd_result(a) -> None:
         if turns and messages:
             print(messages[-1])
             return
+        # claude -p ends a turn while it waits on background work, and writes a result for each turn
+        # it resumes, so the answer can be spread over several results, the last one as short as
+        # "the summary above still stands". Print them all, in order.
         results = [e for e in events if e.get("type") == "result"]
         if results:
-            last = results[-1]
             print(
-                last.get("result") or f"(the last turn ended with {last.get('subtype')}, and no result text)"
+                "\n\n---\n\n".join(
+                    r.get("result") or f"(a turn ended with {r.get('subtype')}, and no result text)"
+                    for r in results
+                )
             )
             return
     print("(no result yet)")
 
 
 RUN_ID = re.compile(r"\b[0-9a-f]{32}-\d+-\d+\b")
-LAUNCH = re.compile(r"\bsnouty\s+(?:launch|debug)\b(?![^\n]*--help)")
+# `snouty launch` or `snouty debug` as a command, at the start of the line or after a shell operator, a
+# subshell, or prefixes such as `VAR=x`, `timeout 600` or `nohup`, so a quoted pattern such as
+# `grep "snouty launch"` doesn't count.
+LAUNCH = re.compile(
+    r"(?:^|(?<!\\)[;&|(\n]|\$\()\s*(?:\w+=\S*\s+|(?:timeout|nohup|env|time)(?:\s+-?\S+)??\s+)*"
+    r"snouty\s+(?:launch|debug)\b(?![^\n]*--help)",
+    re.MULTILINE,
+)
 # A launch wrapper script, such as scripts/launch.sh or launch.py, whose output may be filtered down
 # to the bare run ID.
 WRAPPER = re.compile(r"\blaunch[\w-]*\.(?:sh|py)\b(?!\s*<<)")

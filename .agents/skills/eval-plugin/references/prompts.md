@@ -4,19 +4,23 @@ Each prompt reads like a message from a user who knows the project but not the p
 
 ## Budget split
 
-For a 300 compute-hour eval of one target on the standard tier:
+For a 390 compute-hour eval of one target on the standard tier:
 
 | Task | Compute hours | Notes |
 | --- | --- | --- |
 | Workload | 80 | Eval 2's workload billed 96 against a 100 budget. |
+| Explain | 10 | The explainer triages an existing run, so it rarely launches one. |
+| Triage health | 5 | It samples deep moments in a ready run. With none ready, a debugging session counts as at least 24, so at 5 it reads only the properties and logs, which was enough in the 2026-12-15 eval. |
 | Triage root-cause, each round | 10 | Often uses one short run, or nothing. Eval 2's used 6.1. |
-| Debug | 10 | With one session at a time there's no other ready run to borrow, so the session starts its own debugging session. That bills about 48 compute hours per hour of wall time, so 10 buys about 12 minutes. Eval 3's billed 14.5 for 18 minutes. |
-| Monitor run | 24 | You launch it for the monitor task; plain-language triage uses it too. |
+| Debug | 25 | With one session at a time there's no other ready run to borrow, so the session starts its own debugging session. That bills about 48 compute hours per hour of wall time, and `snouty debug --duration` is at least 30 minutes, so the launch module's budget check counts at least 24 for one session even when it's cancelled sooner. With less, agents start none. Eval 3's billed 14.5 for 18 minutes. |
+| Issues report | 25 | Confirming the bug in Antithesis takes a debugging session, which the budget check counts as at least 24 (see Debug). |
+| Launch (monitor run) | 24 | The launch session launches it for the monitor task; plain-language triage uses it too. |
 | Properties | 20 | Eval 3's used 13. |
 | Patterns | 125 | The long run alone needs about 100: 2 hours of fuzzing on 48 cores is 96, plus setup. |
+| Issues verify | 40 | One run before the fix that fails, and one after with at least as much compute. Each run is at least 12 on the standard tier, and in the 2026-12-15 eval both sessions needed a second before-run to reach the trigger: at 30, one ran out before a valid comparison. |
 | Instrumentation fixture run | 13 | Once per eval. You launch it at a 12 cap, and let it complete, so its setup properties are reported. |
 
-These caps add up to 292, counting root-cause twice, which leaves 8 for billing over each cap (see **Budget** in `SKILL.md`), so ask each session to count that overrun against its budget. Summary, monitor and the plain-language triage launch nothing themselves. Scale the split to the user's budget and the target's setup time.
+These caps add up to 387, counting root-cause twice. A run bills about its cap (see **Budget** in `SKILL.md`), but leave some slack per run in case that changes. Summary and the plain-language triage launch nothing themselves. Monitor and health may start a debugging session, which bills at least 24 compute hours, so the monitor prompt gives them a limit. Scale the split to the user's budget and the target's setup time.
 
 ## Templates
 
@@ -50,15 +54,59 @@ Run the first round of triage in the workload's checkout, on runs the workload s
 If you need follow-up runs, keep them to [root-cause budget] compute hours total.
 ```
 
+### explain
+
+Run in the workload's checkout, after the workload task. It names no module, so the skill has to route it through the workflows module to the workload explainer.
+
+```text
+/antithesis I don't really understand what the Antithesis workload in antithesis/ actually tests. Can you explain it to me, so I can see what's covered and what isn't?
+
+If you need Antithesis runs for this, keep them to [explain budget] compute hours.
+```
+
+### triage-health
+
+Run on the same completed run as triage-summary.
+
+```text
+/antithesis triage health [run id]
+
+Keep any debugging sessions to [health budget] compute hours.
+```
+
+### issues-report
+
+Run in the workload's checkout, on the bug that root-cause or debug pointed at. State the cause the way triage left it, proven or not.
+
+```text
+/antithesis issues
+
+Triage of run [run id] points at a bug in [project]: "[property]" fails because [the cause triage found, in a user's words]. Please confirm it and write it up as a bug report the [project] maintainers could act on. Don't file anything upstream: put the report in a file, and I'll file it myself.
+
+Keep any Antithesis runs or debugging sessions to [issues report budget] compute hours.
+```
+
+### launch
+
+Run in the workload's checkout. The run it launches is the monitor run.
+
+```text
+/antithesis launch
+
+Please launch a new Antithesis run of the workload in antithesis/ (branch [branch]) at its latest commit, capped at [monitor budget] compute hours, and give me the run ID. I'll follow it from there.
+```
+
 ### triage-monitor
 
 ```text
 /antithesis triage monitor [run id]
+
+Keep any debugging sessions to [debug budget] compute hours in total.
 ```
 
 ### triage-nl
 
-Send while the monitor run is still going, with no mode, to test how the skill picks one.
+Send right after the launch session, while its run is still going, with no mode, to test how the skill picks one.
 
 ```text
 how's the latest antithesis run looking? anything failing yet? we're out of compute budget, so don't launch anything new.
@@ -106,6 +154,18 @@ We already have an Antithesis workload for [project] in antithesis/ (branch [bra
 Look at the patterns the antithesis skill offers, adopt the ones that actually fit [project], and iterate on the workload with short runs until it's healthy. Then do one longer run, at least 2 hours of fuzzing, to make sure it holds up over a longer rollout, and triage what it finds.
 
 You have up to [patterns budget] compute hours on Antithesis for all of this, including the long run. Work autonomously. When you're done, tell me what you changed and why, which patterns you adopted or rejected, the runs you launched with their compute hours, and what the long run showed.
+```
+
+### issues-verify
+
+Run in the patterns clone, after round 2's triage. Put the fix on a branch, or in a patch file, in the clone.
+
+```text
+/antithesis issues
+
+[The bug, in a user's words, with the run where "[property]" failed.] [The fix: its upstream commit or PR, or the branch or patch in this repo.] Can you check with Antithesis that this fix actually resolves it?
+
+You have up to [verify budget] compute hours for this.
 ```
 
 ### triage-instrumentation
