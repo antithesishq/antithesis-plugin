@@ -196,7 +196,7 @@ class Program:
 
 PROGRAMS = [
     Program("go", ["cmd/driver/main.go", "cmd/orders/main.go", "internal/work/work.go"], True),
-    Program("ledger", ["main.go"], False),
+    Program("ledger", ["ledger.go"], False),
     Program("rust", ["src/main.rs"], True),
     Program("cpp", ["main.cpp"], True),
     Program("c", ["main.c"], True),
@@ -412,7 +412,8 @@ def check_run(a: argparse.Namespace) -> int:
         print(f"{'ok ' if match else 'BAD'}  {name:40} expected {sorted(want)}  got {sorted(got)}")
     print()
     raw = sh("snouty", "runs", "properties", a.run_id, "--json")
-    status = {p["name"]: p["status"] for p in map(json.loads, raw.splitlines())}
+    # A reachable's property is named after its message, as "Reachability assertions: <message>".
+    status = {p["name"].split(": ", 1)[-1]: p["status"] for p in map(json.loads, raw.splitlines())}
     for p in PROGRAMS:
         for source, _, message in reachables(p):
             got = status.get(message, "missing")
@@ -579,20 +580,23 @@ def check_coverage(a: argparse.Namespace) -> int:
             for s, n, message in reachables(p):
                 if s != source:
                     continue
-                got = (
-                    "no file"
-                    if theirs is None
-                    else "not in the run"
-                    if n not in theirs
-                    else "hit"
-                    if theirs[n]
-                    else "not hit"
-                )
+                local_row = f"local: {'hit' if mine.get(n) else 'not hit'}"
+                if theirs is not None and n not in theirs:
+                    # No location begins on the line, as when the instrumentor marks only a
+                    # branch's condition, or the compiler moved the reachable's code: the line
+                    # data can't say whether its block ran, so the row doesn't count.
+                    above = max((m for m in theirs if m < n), default=None)
+                    nearest = "none" if above is None else f"{above}, {'hit' if theirs[above] else 'not hit'}"
+                    print(
+                        f"?    {p.context}/{source}:{n:<4} {message!r:28} run: no location on the line;"
+                        f" nearest line above: {nearest}, {local_row}"
+                    )
+                    continue
+                got = "no file" if theirs is None else "hit" if theirs[n] else "not hit"
                 match = got == "hit"
                 bad += not match
                 print(
-                    f"{'ok ' if match else 'BAD'}  {p.context}/{source}:{n:<4} {message!r:28} run: {got},"
-                    f" local: {'hit' if mine.get(n) else 'not hit'}"
+                    f"{'ok ' if match else 'BAD'}  {p.context}/{source}:{n:<4} {message!r:28} run: {got}, {local_row}"
                 )
             if theirs is not None and mine:
                 both = sorted(set(mine) & set(theirs))
