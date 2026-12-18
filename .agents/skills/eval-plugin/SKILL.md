@@ -67,6 +67,7 @@ The agents must not know that they're being evaluated, and must attempt each tas
 - **Triage summary, round 2:** `summary` on the long run from "Iterate with patterns", in the patterns clone.
 - **Triage root-cause, round 2:** `root-cause` on a failing property that "Properties" or "Iterate with patterns" added, or one that fails differently since then.
 - **Issues verify:** the issues module, asked to verify a fix for a bug from "Issues report" or round 2's triage, in the patterns clone. Use an upstream fix if one exists, such as a merged commit or an open PR, or else a fix that a session wrote. Give the fix as a branch or patch in the clone, and state the bug in a user's words.
+- **CI:** the ci module, asked to set up a pull request gate, a schedule on `main` and a triage agent in GitHub Actions, in the patterns clone. It writes files only: it pushes nothing and launches nothing.
 
 The second round of triage tests whether properties and patterns lead to more and better findings than the first workload did. Compare the two rounds in the report.
 

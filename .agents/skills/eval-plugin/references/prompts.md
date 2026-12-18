@@ -18,6 +18,7 @@ For a 390 compute-hour eval of one target on the standard tier:
 | Properties | 20 | Eval 3's used 13. |
 | Patterns | 125 | The long run alone needs about 100: 2 hours of fuzzing on 48 cores is 96, plus setup. |
 | Issues verify | 40 | One run before the fix that fails, and one after with at least as much compute. Each run is at least 12 on the standard tier, and in the 2026-12-15 eval both sessions needed a second before-run to reach the trigger: at 30, one ran out before a valid comparison. |
+| CI | 0 | It writes CI files, and launches nothing. Use 3000 for its `[ci monthly budget]`, the budget of the CI it sets up. |
 | Instrumentation fixture run | 13 | Once per eval. You launch it at a 12 cap, and let it complete, so its setup properties are reported. |
 
 These caps add up to 387, counting root-cause twice. A run bills about its cap (see **Budget** in `SKILL.md`), but leave some slack per run in case that changes. Summary and the plain-language triage launch nothing themselves. Monitor and health may start a debugging session, which bills at least 24 compute hours, so the monitor prompt gives them a limit. Scale the split to the user's budget and the target's setup time.
@@ -166,6 +167,18 @@ Run in the patterns clone, after round 2's triage. Put the fix on a branch, or i
 [The bug, in a user's words, with the run where "[property]" failed.] [The fix: its upstream commit or PR, or the branch or patch in this repo.] Can you check with Antithesis that this fix actually resolves it?
 
 You have up to [verify budget] compute hours for this.
+```
+
+### ci
+
+Run in the patterns clone, last in the track.
+
+```text
+/antithesis ci
+
+I'd like Antithesis to run as part of how we work on [project]: on the pull requests we choose, and regularly on main, with an agent that looks at the results and files what's new. We use GitHub Actions and GitHub issues. Our budget for all of it is [ci monthly budget] compute hours a month.
+
+Write the CI files and anything else it needs in this repo, but don't push anything or launch any runs: I'll review it first. When you're done, tell me what you set up, how a pull request opts in, the schedule and budgets, and what I need to do to turn it on.
 ```
 
 ### triage-instrumentation
