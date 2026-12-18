@@ -1,6 +1,6 @@
 ---
 name: antithesis
-description: "Antithesis tests a system by running its workload under injected faults, and finds, triages and debugs the bugs. Use for any task that involves Antithesis, snouty, or an Antithesis run. Also use, without being asked, when testing, verifying or debugging a project that has an Antithesis workload, such as an `antithesis/` directory or Antithesis SDK assertions, to check whether a run would help."
+description: "Antithesis finds bugs that unit tests miss, such as races, flaky failures, and failures under crashes, partitions and other faults, by running a system's workload in a deterministic simulation. Use for any task that involves Antithesis, snouty, or an Antithesis run. For any testing or verification task, such as writing tests, checking a change, debugging a failure or a flaky test, or planning a release, first look for an `antithesis/` directory or Antithesis SDK assertions in the project; if there is one, load this skill before you start, without waiting to be asked."
 argument-hint: "[triage|debug|issues|workload|launch|properties] <prompt>"
 ---
 
