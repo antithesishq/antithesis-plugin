@@ -66,7 +66,11 @@ Share a volume between pods with one `PersistentVolumeClaim` on `local-path`, `R
 
 ## Build and validate
 
-Build your images with Docker Compose, from a build-only file outside `config/`, such as `images/docker-compose.yaml`: one service per image, with its `build:` and `image: <registry>/<name>:${TAG}${LOCAL:-}`. Build an image `FROM` another of yours through `additional_contexts: {base: "service:<other>"}` and `FROM base`, so both come from the same build, for the same platform. For the local cluster, build for the host with `TAG=<tag> LOCAL=-local docker compose -f images/docker-compose.yaml build`, so a local build never replaces an image a launch pushes ("Launch"). Map each image to `<tag>-local` in every overlay you deploy locally, with `newTag` in its `images:`, and have the step that writes each build's tag into the manifests write it there too. Kustomize can't remap an image that a custom resource names, so leave `${LOCAL:-}` out of an image an operator starts. Then run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod: that's by design ("The driver"). Then deploy locally ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, through an overlay that only swaps in the `-local` tags, and remaps the storage class on a cluster other than k3d, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
+- **Write the build file.** Build your images with Docker Compose, from a build-only file outside `config/`, such as `images/docker-compose.yaml`: one service per image, with its `build:` and `image: <registry>/<name>:${TAG}${LOCAL:-}`. Build an image `FROM` another of yours through `additional_contexts: {base: "service:<other>"}` under its `build:`, and `FROM base`, so both come from the same build, for the same platform.
+- **Build for the host.** `TAG=<tag> LOCAL=-local docker compose -f images/docker-compose.yaml build`, so a local build never replaces an image a launch pushes ("Launch").
+- **Map the local tags.** In every overlay you deploy locally, map each image to `<tag>-local`, with `newTag` in its `images:`, and have the step that writes each build's tag into the manifests write it there too. `images:` doesn't reach an image that a custom resource names, such as one an operator starts, so also patch that field in the overlay.
+- **Validate.** Run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod: that's by design ("The driver").
+- **Deploy locally** ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, through an overlay that only maps the local tags, and remaps the storage class on a cluster other than k3d, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
 
 ## Run locally
 
@@ -111,9 +115,11 @@ With the same `--context` and `-n`:
 Use the `basic_k8s_test` launcher. `snouty launch` builds and pushes only the config image, so first build your images for `linux/amd64`, the only platform Antithesis runs, under the manifests' tags, and push them:
 
 ```bash
-export TAG=<tag> DOCKER_DEFAULT_PLATFORM=linux/amd64
-docker compose -f images/docker-compose.yaml build && docker compose -f images/docker-compose.yaml push
+TAG=<tag> LOCAL= DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose -f images/docker-compose.yaml build &&
+  TAG=<tag> LOCAL= docker compose -f images/docker-compose.yaml push
 ```
+
+`LOCAL=` keeps a `LOCAL` left in the shell or a `.env` file from tagging the launch's images `-local`.
 
  If Docker isn't logged in to that registry yet, and it's `registry.<tenant>.antithesis.com`, set up the credential helper (`snouty docker-credential --help`); for another registry, ask the user for its credentials.
 

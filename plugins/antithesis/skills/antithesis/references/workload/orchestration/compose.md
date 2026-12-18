@@ -17,7 +17,7 @@ Antithesis runs only `linux/amd64` images, and `snouty launch` pushes the images
     image: kv-postgres:antithesis
   ```
 
-- **Build `FROM` another of the workload's images through an additional context,** not its tag, so one build makes both for the same platform: `additional_contexts: {base: "service:kv-base"}` on the service, and `FROM base` in its Dockerfile.
+- **Build `FROM` another of the workload's images through an additional context,** not its tag, so one build makes both for the same platform: `additional_contexts: {base: "service:kv-base"}` under the service's `build:`, and `FROM base` in its Dockerfile.
 - **Don't set `platform:`,** except `platform: linux/amd64` on a service whose base image has no build for the host. "Build and validate" sets the platform for launches.
 - **Tag local images `local`.** `docker-compose.coverage.yaml` ("Run locally") gives every service the same name tagged `local`, such as `kv-server:local`, so local runs build for the host.
 
