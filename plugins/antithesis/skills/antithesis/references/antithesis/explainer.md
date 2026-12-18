@@ -7,7 +7,7 @@ Antithesis is a simulation platform for finding bugs that traditional testing mi
 - **Tenant**: An organization's Antithesis instance, at `<tenant>.antithesis.com`.
 - **Launcher**: The kind of Antithesis run to start, such as a test (`basic_test`) or a debugging session.
 - **Run**: A running instance of a launcher, identified by a run ID (for example: `1d0b6331ec02e8268fee157346701f01-64-0`).
-- **Compute hour**: The unit Antithesis bills by: one core running for one hour. A run lasts about its `--max-compute-hours` divided by its performance tier's cores: 48 on `standard`, 96 on `fast` and 192 on `turbo`. For example, 48 compute hours on `standard` is an hour.
+- **Compute hour**: The unit Antithesis bills by: one core running for one hour. A run or debugging session uses its performance tier's cores ("Performance tiers") for as long as it runs, so a run lasts about its `--max-compute-hours` divided by the cores. For example, 48 compute hours on `standard` is an hour.
 - **System under test (SUT)**: The system that is being tested by Antithesis.
 - **Fault**: A disruption Antithesis injects, such as a network partition, a killed or paused container, or a thread pause.
 - **Timeline**: One continuous simulated execution of the system.
@@ -25,6 +25,16 @@ Antithesis is a simulation platform for finding bugs that traditional testing mi
 - **Run setup**: The start of a run, when the SUT and workload are deployed and made ready, like a test suite's setup. It ends when the workload reports **setup complete**; Antithesis then snapshots the system, and every timeline starts from that snapshot, so everything run setup does or decides is shared by every timeline.
 - **Timeline setup**: The start of each timeline, like a test case's setup: from when its `first_` command starts until it exits. Antithesis injects no faults and runs no other test command until then. Random choices made here differ between timelines.
 - **Config image**: A Docker image with the Docker Compose file or Kubernetes manifests that run the SUT and workload.
+
+## Performance tiers
+
+A run's tier, set with `--performance-tier` on `snouty launch`, sets the cores it uses; a debugging session uses the tier of the run it debugs. Each run and session bills at least a quarter of an hour, even when cancelled sooner.
+
+| Tier       | Cores | Minimum compute hours |
+| ---------- | ----- | --------------------- |
+| `standard` | 48    | 12                    |
+| `fast`     | 96    | 24                    |
+| `turbo`    | 192   | 48                    |
 
 ## Test runs
 

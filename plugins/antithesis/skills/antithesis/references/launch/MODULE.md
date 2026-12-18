@@ -8,16 +8,24 @@ Input: a workload to run in Antithesis, and optionally the launcher, compute bud
 - **Check the config directory.** `snouty launch` copies all of it into the config image, so it should only contain a `docker-compose.yaml` or a `manifests/` directory, any files they mount, and any environment files (like .env). Consider using a `.dockerignore` if you can't restructure the config directory. `docker-compose.yaml` means Docker Compose, and `manifests/` Kubernetes: read only that orchestration's page, `references/workload/orchestration/compose.md` or `references/workload/orchestration/kubernetes.md`.
 - **Build and validate it,** following "Build and validate" in `references/workload/orchestration/<orchestration>.md`. Continue only once it passes.
 - **Pick the launcher** from "Launch" in `references/workload/orchestration/<orchestration>.md`, unless the user names another, and do what it says before a launch.
-- **Pick the flags.** Use the flags from context, such as the workload's harness. Pick the faults with `--fault-tolerance`, and keep containers out of them with `--fault-exclusions` ("Excluding containers" in `references/antithesis/faults.md`), rather than with `--param`. Always pass `--max-compute-hours`, rather than relying on the server's default. For the faults, compute budget and tier, see `--fault-tolerance`, `--fault-exclusions`, `--max-compute-hours` and `--performance-tier` in `snouty launch --help`. Add `--param attrs.plugin_version=<version>` with the plugin version from `SKILL.md`.
+- **Pick the flags.** Use the flags from context, such as the workload's harness. Pick the faults with `--fault-tolerance`, and keep containers out of them with `--fault-exclusions` ("Excluding containers" in `references/antithesis/faults.md`), rather than with `--param`. Always pass `--max-compute-hours`, rather than relying on the server's default, sized as "Run length" says. For the faults, compute budget and tier, see `--fault-tolerance`, `--fault-exclusions`, `--max-compute-hours` and `--performance-tier` in `snouty launch --help`. Add `--param attrs.plugin_version=<version>` with the plugin version from `SKILL.md`.
 - **Launch it** with `snouty launch` and report the run ID from its output to the user.
+
+## Run length
+
+Size `--max-compute-hours` by what the run is for, at the tier's cores per wall-clock hour ("Performance tiers" in `references/antithesis/explainer.md`):
+
+- **Building a workload:** short runs, as `references/workload/run-loop.md` says.
+- **A spot check,** such as a quick look at a change: about 1 hour, 48 compute hours on `standard`.
+- **Testing a system:** 2 to 8 hours, 96 to 384 compute hours on `standard`. Short runs miss the rare states Antithesis exists to find, so don't cut a testing run short to save hours.
 
 ## Compute budget
 
-The task's compute budget, from the user or the default in `SKILL.md`, covers every test run and debugging session that you or your subagents start for the task. In the sum below, your runs and sessions include those your subagents started. A debugging session bills about 48 compute hours for each hour it stays available. Before you launch a run or start a debugging session, add up:
+The task's compute budget, from the user or the default in `SKILL.md`, covers every test run and debugging session that you or your subagents start for the task. In the sum below, your runs and sessions include those your subagents started. A debugging session bills its tier's cores for each hour until it ends or you cancel it. Before you launch a run or start a debugging session, add up:
 
 - the compute hours of your runs and sessions that have ended, from `snouty runs usage --after <when the task started>`. It lists every run on the tenant, so count only the run IDs of yours ("Finding your runs");
-- the `--max-compute-hours` of your runs still going, and 48 per hour of the `--duration` of your open sessions, which `runs usage` doesn't list until they end;
-- the new run's `--max-compute-hours`, or 48 per hour of the new session's `--duration`.
+- the `--max-compute-hours` of your runs still going, and the cores times the hours so far of your open sessions, which `runs usage` doesn't list until they end;
+- the new run's `--max-compute-hours`, or the new session's minimum compute hours ("Performance tiers" in `references/antithesis/explainer.md`), since you cancel it once you have what you need.
 
 Start it only if the total stays within the budget. Otherwise, stop and tell the user what you've spent and what you'd run next. Give each subagent that may start runs or sessions its share of what's left, as its budget.
 
