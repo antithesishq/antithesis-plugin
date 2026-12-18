@@ -28,7 +28,7 @@ Antithesis is a simulation platform for finding bugs that traditional testing mi
 
 ## Performance tiers
 
-A run's tier, set with `--performance-tier` on `snouty launch`, sets the cores it uses; a debugging session uses the tier of the run it debugs. Each run and session bills at least a quarter of an hour, even when cancelled sooner.
+A run's tier, set with `--performance-tier`, sets the cores it uses. Each run and session bills at least a quarter of an hour, even when cancelled sooner.
 
 | Tier       | Cores | Minimum compute hours |
 | ---------- | ----- | --------------------- |

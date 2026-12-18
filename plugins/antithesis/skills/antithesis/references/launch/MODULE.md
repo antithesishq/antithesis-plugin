@@ -17,15 +17,15 @@ Size `--max-compute-hours` by what the run is for, at the tier's cores per wall-
 
 - **Building a workload:** short runs, as `references/workload/run-loop.md` says.
 - **A spot check,** such as a quick look at a change: about 1 hour, 48 compute hours on `standard`.
-- **Testing a system:** 2 to 8 hours, 96 to 384 compute hours on `standard`. Short runs miss the rare states Antithesis exists to find, so don't cut a testing run short to save hours.
+- **Testing a system:** 2 to 8 hours, 96 to 384 compute hours on `standard`, up to what's left of the budget. Short runs miss the rare states Antithesis exists to find, so don't cut a testing run short to save hours.
 
 ## Compute budget
 
 The task's compute budget, from the user or the default in `SKILL.md`, covers every test run and debugging session that you or your subagents start for the task. In the sum below, your runs and sessions include those your subagents started. A debugging session bills its tier's cores for each hour until it ends or you cancel it. Before you launch a run or start a debugging session, add up:
 
 - the compute hours of your runs and sessions that have ended, from `snouty runs usage --after <when the task started>`. It lists every run on the tenant, so count only the run IDs of yours ("Finding your runs");
-- the `--max-compute-hours` of your runs still going, and the cores times the hours so far of your open sessions, which `runs usage` doesn't list until they end;
-- the new run's `--max-compute-hours`, or the new session's minimum compute hours ("Performance tiers" in `references/antithesis/explainer.md`), since you cancel it once you have what you need.
+- the `--max-compute-hours` of your runs still going, and, for each open session, the larger of its tier's minimum and its cores times the hours so far, which `runs usage` doesn't list until they end;
+- the new run's `--max-compute-hours`, or the new session's cores times the time you expect to use it, including the boot and rewarm, and at least its tier's minimum ("Performance tiers" in `references/antithesis/explainer.md`). Count the time you need, not its `--duration`, since you cancel it once you're done.
 
 Start it only if the total stays within the budget. Otherwise, stop and tell the user what you've spent and what you'd run next. Give each subagent that may start runs or sessions its share of what's left, as its budget.
 

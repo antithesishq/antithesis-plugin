@@ -12,7 +12,7 @@ Any ready run on the same performance tier as the moment's run can execute comma
 
 - Prefer a ready run that has already rewarmed the moment. Check with `snouty runs search <run_id> --count 'filter(ev => ev.moment.input_hash == "<hash>")'`; non-zero means every moment of that branch is warm.
 - Prefer reusing a ready run over starting a new one.
-- If no existing run is available, start a debugging session with `snouty debug`. Start one whenever you need to run a command and have no ready run for it; don't skip debugging to save compute hours. A session bills only until you cancel it, so plan on the few minutes of commands you need, not on its `--duration`. Always pass a `--duration`, as a cap on a session you forget to cancel: booting a session and rewarming a deep moment can take 20 to 30 minutes, so pass at least `1h` for a moment past vtime 100 or of unknown depth.
+- If no existing run is available, start a debugging session with `snouty debug`. Start one whenever you need to run a command and have no ready run for it; don't skip debugging to save compute hours. Always pass a `--duration`, as a cap on a session you forget to cancel: booting a session and rewarming a deep moment can take 20 to 30 minutes, so pass at least `1h` for a moment past vtime 100 or of unknown depth.
 
 When an example or counterexample appears in a run still in progress, the moment is warm there, so run commands in that run. Once the run ends, pick a run with the policy above. A new debugging session takes minutes to get ready, so don't block on it: wait with `snouty runs wait --until ready` in the background, and meanwhile read the timeline's logs with `snouty runs logs` and start on a reproducer.
 
@@ -20,7 +20,7 @@ Executing commands doesn't keep a run alive. If the run exits while you debug, p
 
 ## Compute budget
 
-A debugging session started with `snouty debug` spends the task's compute budget until you cancel it, up to its `--duration`. Before you start one, check that its minimum fits, as "Compute budget" in `references/launch/MODULE.md` says. A session takes minutes to start, so keep using one while you have commands to run, and cancel it as "When you're done" says.
+A debugging session started with `snouty debug` spends the task's compute budget until you cancel it, up to its `--duration`. Plan on the time you need it for, not its `--duration`, and check that it fits, as "Compute budget" in `references/launch/MODULE.md` says. Keep using one session while you have commands to run, and cancel it as "When you're done" says.
 
 ## Executing commands
 
