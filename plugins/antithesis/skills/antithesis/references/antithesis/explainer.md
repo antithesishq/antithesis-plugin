@@ -28,13 +28,13 @@ Antithesis is a simulation platform for finding bugs that traditional testing mi
 
 ## Performance tiers
 
-A run's tier, set with `--performance-tier`, sets the cores it uses. Each run and session bills at least a quarter of an hour, even when cancelled sooner.
+A run's tier, set with `--performance-tier`, sets the cores it uses. A run takes at least 15 minutes of compute in `--max-compute-hours`, and a debugging session at least 30 minutes. Antithesis bills only the compute used, so cancelling either sooner costs nothing extra.
 
-| Tier       | Cores | Minimum compute hours |
-| ---------- | ----- | --------------------- |
-| `standard` | 48    | 12                    |
-| `fast`     | 96    | 24                    |
-| `turbo`    | 192   | 48                    |
+| Tier       | Cores | Minimum run | Minimum debugging session |
+| ---------- | ----- | ----------- | ------------------------- |
+| `standard` | 48    | 12          | 24                        |
+| `fast`     | 96    | 24          | 48                        |
+| `turbo`    | 192   | 48          | 96                        |
 
 ## Test runs
 
