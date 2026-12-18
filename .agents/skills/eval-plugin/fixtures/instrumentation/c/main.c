@@ -1,8 +1,12 @@
-// C has no Antithesis SDK, so this writes assertions as JSON lines, as the fallback SDK says.
+// C has no Antithesis SDK. Like the C++ SDK, this sends assertions to libvoidstar when it can
+// load it, and otherwise writes them as JSON lines, as the fallback SDK says. libvoidstar sends
+// buffered coverage, the module's registration too, only on a flush, and an SDK flushes after
+// each assertion.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <dlfcn.h>
 #include "antithesis_instrumentation.h"
 
 static const char *const REACHABLES[][2] = {
@@ -13,36 +17,54 @@ static const char *const REACHABLES[][2] = {
 };
 enum { COUNT = sizeof REACHABLES / sizeof REACHABLES[0] };
 static int hit[COUNT];
+static void (*json_data)(const char *, size_t);
+static void (*flush)(void);
 static FILE *sdk;
 
 static void emit(int i, int was_hit) {
-  fprintf(sdk,
-          "{\"antithesis_assert\":{\"hit\":%s,\"must_hit\":true,\"assert_type\":\"reachability\","
-          "\"display_type\":\"Reachable\",\"message\":\"%s\",\"condition\":true,\"id\":\"%s\","
-          "\"location\":{\"class\":\"\",\"function\":\"%s\",\"file\":\"main.c\"}}}\n",
-          was_hit ? "true" : "false", REACHABLES[i][0], REACHABLES[i][0], REACHABLES[i][1]);
-  fflush(sdk);
+  char line[1024];
+  int n = snprintf(line, sizeof line,
+                   "{\"antithesis_assert\":{\"hit\":%s,\"must_hit\":true,\"assert_type\":\"reachability\","
+                   "\"display_type\":\"Reachable\",\"message\":\"%s\",\"condition\":true,\"id\":\"%s\","
+                   "\"location\":{\"class\":\"\",\"function\":\"%s\",\"file\":\"main.c\"}}}",
+                   was_hit ? "true" : "false", REACHABLES[i][0], REACHABLES[i][0], REACHABLES[i][1]);
+  if (json_data) {
+    json_data(line, (size_t)n);
+    flush();
+  } else if (sdk) {
+    fprintf(sdk, "%s\n", line);
+    fflush(sdk);
+  }
 }
 
-// Opens the SDK file, as the SDKs find it, and catalogs every assertion.
+// Finds libvoidstar, or else the SDK file, as the SDKs do, and catalogs every assertion.
 static void sdk_init(void) {
-  char path[4096];
-  const char *dir = getenv("ANTITHESIS_OUTPUT_DIR");
-  const char *local = getenv("ANTITHESIS_SDK_LOCAL_OUTPUT");
-  if (dir) {
-    snprintf(path, sizeof path, "%s/sdk.jsonl", dir);
-  } else if (local) {
-    snprintf(path, sizeof path, "%s", local);
-  } else {
-    return;
+  void *lib = dlopen("/usr/lib/libvoidstar.so", RTLD_NOW);
+  if (lib) {
+    json_data = (void (*)(const char *, size_t))dlsym(lib, "fuzz_json_data");
+    flush = (void (*)(void))dlsym(lib, "fuzz_flush");
+    if (!flush) json_data = NULL;
   }
-  sdk = fopen(path, "a");
-  for (int i = 0; sdk && i < COUNT; i++) emit(i, 0);
+  if (!json_data) {
+    char path[4096];
+    const char *dir = getenv("ANTITHESIS_OUTPUT_DIR");
+    const char *local = getenv("ANTITHESIS_SDK_LOCAL_OUTPUT");
+    if (dir) {
+      snprintf(path, sizeof path, "%s/sdk.jsonl", dir);
+    } else if (local) {
+      snprintf(path, sizeof path, "%s", local);
+    } else {
+      return;
+    }
+    sdk = fopen(path, "a");
+    if (!sdk) return;
+  }
+  for (int i = 0; i < COUNT; i++) emit(i, 0);
 }
 
 // Writes the first hit of a message that REACHABLES lists.
 static void reachable(const char *message) {
-  for (int i = 0; sdk && i < COUNT; i++) {
+  for (int i = 0; i < COUNT; i++) {
     if (strcmp(REACHABLES[i][0], message) == 0 && !hit[i]) {
       hit[i] = 1;
       emit(i, 1);

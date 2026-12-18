@@ -4,7 +4,7 @@ RUN rustup component add llvm-tools-preview
 WORKDIR /src
 COPY . .
 RUN RUSTFLAGS="-Cinstrument-coverage -Cllvm-args=-runtime-counter-relocation" cargo build --release \
-      --config 'build.target = "x86_64-unknown-linux-gnu"' --config 'profile.release.debug = true'
+      --config 'build.target = "x86_64-unknown-linux-gnu"' --config 'profile.release.debug = true' --config 'profile.release.opt-level = 0'
 RUN set -e; B=target/x86_64-unknown-linux-gnu/release/rust-service; T=$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin; \
     mkdir -p /out; ITERATIONS=3 LLVM_PROFILE_FILE=/tmp/prof/%c%m.profraw ANTITHESIS_SDK_LOCAL_OUTPUT=/out/sdk.jsonl $B; \
     $T/llvm-profdata merge -o /tmp/all.profdata /tmp/prof/*.profraw; \

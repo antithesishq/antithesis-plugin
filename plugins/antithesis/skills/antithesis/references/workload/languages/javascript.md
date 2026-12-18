@@ -2,7 +2,7 @@
 
 ## Antithesis SDK
 
-None released: `snouty docs show /docs/reference/sdk/javascript_sdk/` says to contact Antithesis about it. Until then, write assertions as JSON lines, following `references/workload/languages/fallback.md`.
+None released: `snouty docs show /docs/reference/sdk/javascript_sdk/` says to contact Antithesis about it. Until then, write assertions as JSON lines, following `references/workload/languages/fallback.md`. In a run, send them through libvoidstar, as "Instrumented code" in `references/workload/languages/fallback.md` says: without that, the run reports none of the code's coverage.
 
 ## Instrumentation
 

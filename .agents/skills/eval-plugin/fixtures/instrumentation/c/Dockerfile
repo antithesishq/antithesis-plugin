@@ -1,4 +1,4 @@
-# C, with the instrumentation header from the C++ SDK and the coverage flags.
+# C, unoptimized, with the instrumentation header from the C++ SDK and the coverage flags.
 FROM debian:trixie AS build
 ARG SDK_TAG
 RUN apt-get update -qq && apt-get install -y -qq clang binutils curl ca-certificates >/dev/null
@@ -7,7 +7,7 @@ RUN test -n "$SDK_TAG" \
  && curl -sfLo antithesis_instrumentation.h https://raw.githubusercontent.com/antithesishq/antithesis-sdk-cpp/$SDK_TAG/antithesis_instrumentation.h
 COPY main.c .
 RUN mkdir -p /out /symbols \
- && clang -O2 -g -fsanitize-coverage=trace-pc-guard,pc-table -Wl,--build-id main.c -o /out/c-service -ldl \
+ && clang -O0 -g -fsanitize-coverage=trace-pc-guard,pc-table -Wl,--build-id main.c -o /out/c-service -ldl \
  && cp /out/c-service /symbols/
 
 FROM debian:trixie-slim

@@ -9,6 +9,8 @@
                                      and check that every reachable was hit
     fixture.py check-coverage RUN    check that the run reached every reachable's line, and
                                      compare its coverage with the local coverage
+    fixture.py annotate RUN          print each source with its local hit counts and the run's
+                                     locations on each line
     fixture.py export DIR            copy the build files without the answers, for a blind triage session
 
 Each command prints one row per component, program or reachable, with what was expected and
@@ -149,7 +151,7 @@ COMPONENTS = [
         "native",
         True,
         ["c-service"],
-        "C, the C++ SDK's instrumentation header and coverage flags, fallback SDK assertions",
+        "C, the C++ SDK's instrumentation header and coverage flags, fallback SDK assertions sent through libvoidstar",
     ),
     Component("accounts", "dotnet", "/usr/share/dotnet/dotnet", "dotnet", True, ["DotnetService"], ".NET"),
     Component("web", "node", "/usr/local/bin/node", "node", True, ["node-service"], "JavaScript"),
@@ -609,6 +611,47 @@ def check_coverage(a: argparse.Namespace) -> int:
     return 1 if bad else 0
 
 
+def annotate(a: argparse.Namespace) -> int:
+    """Print each instrumented program's sources with, on each line, its local hit count and the
+    run's locations that begin there: R for reached, . for not, with -<end line> for a span. To
+    read why a location went unreached, compare it with what the program does when it loops
+    forever, as it does in a run."""
+    local_dir = Path(a.local).resolve()
+    run: dict[str, list[tuple[int, int, bool]]] = {}
+    for row in sh("snouty", "--json", "runs", "coverage", a.run_id, "--rollup", "none").splitlines():
+        module = json.loads(row)
+        for f in module["files"]:
+            for cls in f["classes"]:
+                for fn in cls["functions"]:
+                    for loc in fn["locations"]:
+                        if f["file"] and loc.get("begin_line"):
+                            begin = loc["begin_line"]
+                            run.setdefault(f["file"], []).append(
+                                (begin, loc.get("end_line") or begin, "first_reached" in loc)
+                            )
+    for p in PROGRAMS:
+        if not p.instrumented:
+            continue
+        local_path = local_dir / p.context / "lcov.info"
+        local = read_lcov(local_path.read_text()) if local_path.exists() else {}
+        for source in p.sources:
+            mine = lines_of(local, source) or {}
+            theirs = [
+                loc
+                for name, locs in run.items()
+                if name == source or name.endswith("/" + source)
+                for loc in locs
+            ]
+            reached = sum(r for _, _, r in theirs)
+            print(f"\n{p.context}/{source}: {len(theirs)} locations in the run, {reached} reached")
+            for n, text in enumerate((HERE / p.context / source).read_text().splitlines(), 1):
+                tags = " ".join(
+                    ("R" if r else ".") + (f"-{e}" if e != b else "") for b, e, r in theirs if b == n
+                )
+                print(f"{n:4} {mine.get(n, ''):>4} | {tags:12} | {text}")
+    return 0
+
+
 def hide(_: argparse.Namespace) -> int:
     """Delete what Docker keeps of the builds: the images, and BuildKit's build history and
     cache, whose records hold each build's args and its Dockerfile with the comments."""
@@ -676,6 +719,10 @@ def main() -> None:
     cmp.add_argument("run_id")
     cmp.add_argument("--local", default=str(HERE / "coverage-out"), help="the reports of coverage-local")
     cmp.set_defaults(func=check_coverage)
+    ann = sub.add_parser("annotate", help="print the sources with local and run coverage per line")
+    ann.add_argument("run_id")
+    ann.add_argument("--local", default=str(HERE / "coverage-out"), help="the reports of coverage-local")
+    ann.set_defaults(func=annotate)
     sub.add_parser("hide", help="delete the images and their build records").set_defaults(func=hide)
     exp = sub.add_parser("export", help="copy the build files, without the answers, for a blind triage")
     exp.add_argument("dir")

@@ -1,8 +1,10 @@
 import com.antithesis.sdk.Assert;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 public class JavaService {
-  // The SDK is optional.
+  // The SDK is optional. Each assertion names its message as a literal, so the instrumentor
+  // can catalog it.
   static final boolean SDK = hasSdk();
 
   static boolean hasSdk() {
@@ -14,26 +16,26 @@ public class JavaService {
     }
   }
 
-  static void reachable(String message) {
-    if (SDK) Assert.reachable(message, JsonNodeFactory.instance.objectNode());
+  static ObjectNode none() {
+    return JsonNodeFactory.instance.objectNode();
   }
 
   static void step(long i) {
     switch ((int) (i % 3)) {
       case 0:
-        reachable("java branch 0");
+        if (SDK) Assert.reachable("java branch 0", none());
         break;
       case 1:
-        reachable("java branch 1");
+        if (SDK) Assert.reachable("java branch 1", none());
         break;
       default:
-        reachable("java branch 2");
+        if (SDK) Assert.reachable("java branch 2", none());
     }
   }
 
   // Takes one branch per step, in turn, every 50 ms: forever, or for $ITERATIONS steps.
   public static void main(String[] args) throws Exception {
-    reachable("java started");
+    if (SDK) Assert.reachable("java started", none());
     String env = System.getenv("ITERATIONS");
     long n = env == null ? 0 : Long.parseLong(env);
     for (long i = 0; n == 0 || i < n; i++) {

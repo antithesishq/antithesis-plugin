@@ -1,4 +1,6 @@
-// There's no JavaScript SDK, so this writes assertions as JSON lines, as the fallback SDK says.
+// There's no JavaScript SDK. Like the other SDKs, this sends assertions to libvoidstar when it can
+// load it, and otherwise writes them as JSON lines, as the fallback SDK says. libvoidstar sends
+// buffered coverage only on a flush, and an SDK flushes after each assertion.
 const fs = require('fs');
 const path = require('path');
 const ms = require('ms');
@@ -10,17 +12,33 @@ const REACHABLES = [
   ['node branch 2', 'step'],
 ];
 const hit = new Set();
-const dir = process.env.ANTITHESIS_OUTPUT_DIR;
-const sdkPath = dir ? path.join(dir, 'sdk.jsonl') : process.env.ANTITHESIS_SDK_LOCAL_OUTPUT;
+
+// Returns a function that sends one JSON line, or null when there is nowhere to send it.
+function output() {
+  try {
+    const lib = require('koffi').load('/usr/lib/libvoidstar.so');
+    const jsonData = lib.func('void fuzz_json_data(const char *message, size_t length)');
+    const flush = lib.func('void fuzz_flush()');
+    return (line) => {
+      jsonData(line, Buffer.byteLength(line));
+      flush();
+    };
+  } catch {
+    const dir = process.env.ANTITHESIS_OUTPUT_DIR;
+    const file = dir ? path.join(dir, 'sdk.jsonl') : process.env.ANTITHESIS_SDK_LOCAL_OUTPUT;
+    return file ? (line) => fs.appendFileSync(file, line + '\n') : null;
+  }
+}
+const send = output();
 
 function emit(message, fn, wasHit) {
-  if (!sdkPath) return;
+  if (!send) return;
   const location = { class: '', function: fn, file: 'worker.js' };
   const assertion = {
     hit: wasHit, must_hit: true, assert_type: 'reachability', display_type: 'Reachable',
     message, condition: true, id: message, location,
   };
-  fs.appendFileSync(sdkPath, JSON.stringify({ antithesis_assert: assertion }) + '\n');
+  send(JSON.stringify({ antithesis_assert: assertion }));
 }
 
 // Writes the first hit of a message that REACHABLES lists.
