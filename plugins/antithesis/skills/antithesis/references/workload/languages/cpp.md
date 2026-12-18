@@ -2,7 +2,7 @@
 
 ## Antithesis SDK
 
-- **Source:** the header-only library at `github.com/antithesishq/antithesis-sdk-cpp`. It compiles only with a recent clang, as C++20: the top of the header states the minimum. C has no released SDK: follow `references/workload/languages/fallback.md`, including "Instrumented code" in `references/workload/languages/fallback.md`.
+- **Source:** the header-only library at `github.com/antithesishq/antithesis-sdk-cpp`. It compiles only with a recent clang, as C++20: the top of the header states the minimum. C has no released SDK: follow `references/workload/languages/fallback.md`.
 - **Latest version:** `gh api repos/antithesishq/antithesis-sdk-cpp/tags --jq '.[0].name'`.
 - **Reference:** the header itself, `https://raw.githubusercontent.com/antithesishq/antithesis-sdk-cpp/<tag>/antithesis_sdk.h`.
 - **Init:** none.
