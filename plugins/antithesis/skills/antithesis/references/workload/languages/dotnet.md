@@ -3,7 +3,7 @@
 ## Antithesis SDK
 
 - **Package:** `Antithesis.SDK` on NuGet.
-- **Latest version:** `curl -s https://api.nuget.org/v3-flatcontainer/antithesis.sdk/index.json | jq -r '.versions[-1]'`.
+- **Latest version:** `curl -s https://api.nuget.org/v3-flatcontainer/antithesis.sdk/index.json | jq -r '.versions[-1]'`. It can support only the newest .NET: if restore fails with `NU1202`, target the framework the error names.
 - **Reference:** the XML documentation in the package, `lib/<framework>/Antithesis.SDK.xml` inside `https://api.nuget.org/v3-flatcontainer/antithesis.sdk/<version>/antithesis.sdk.<version>.nupkg` (a zip).
 - **Init:** none.
 - **Setup complete:** `Lifecycle.SetupComplete(details)`, in the `Antithesis.SDK` namespace.

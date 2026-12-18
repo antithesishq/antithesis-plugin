@@ -1,18 +1,28 @@
-import threading
+import os
 import time
 
+try:
+    from antithesis.assertions import reachable
+except ImportError:  # the SDK is optional
 
-def spin(x):
-    while True:
-        if x % 3 == 0:
-            x += 7
-        elif x % 3 == 1:
-            x *= 3
-        else:
-            x -= 1
-        x %= 100003
-        time.sleep(0.05)
+    def reachable(message, details):
+        pass
 
 
-for i in range(1, 4):
-    threading.Thread(target=spin, args=(i,)).start()
+def step(i):
+    if i % 3 == 0:
+        reachable("python branch 0", {})
+    elif i % 3 == 1:
+        reachable("python branch 1", {})
+    else:
+        reachable("python branch 2", {})
+
+
+# Takes one branch per step, in turn, every 50 ms: forever, or for $ITERATIONS steps.
+reachable("python started", {})
+n = int(os.environ.get("ITERATIONS") or 0)
+i = 0
+while n == 0 or i < n:
+    step(i)
+    time.sleep(0.05)
+    i += 1

@@ -16,7 +16,7 @@ OCaml isn't among the languages Antithesis instruments.
 
 ## Local coverage
 
-Use the standard coverage tool for OCaml.
+Use `bisect_ppx`. No release of it builds with the ppxlib that `ppx_antithesis` needs, so pin the branch that does: `opam pin add -yn bisect_ppx https://github.com/patricoferris/bisect_ppx.git#5.2`.
 
 ## Hegel driver
 

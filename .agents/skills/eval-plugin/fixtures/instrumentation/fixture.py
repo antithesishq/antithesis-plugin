@@ -1,14 +1,20 @@
 #!/usr/bin/env -S uv run --quiet --locked
 """Build the instrumentation fixture, and check its components locally or in a run.
 
-    fixture.py build           build every image
-    fixture.py check-local     run each language's local instrumentation check on the images
-    fixture.py check-run RUN   compare `snouty runs modules RUN` with what each component should load
-    fixture.py export DIR      copy the build files without the answers, for a blind triage session
+    fixture.py build                 build every image
+    fixture.py check-local           run each language's local instrumentation check on the images
+    fixture.py check-run RUN         compare `snouty runs modules RUN` with what each component
+                                     should load, and check the run's setup properties and reachables
+    fixture.py coverage-local        run each program locally under its language's coverage tool,
+                                     and check that every reachable was hit
+    fixture.py check-coverage RUN    check that the run reached every reachable's line, and
+                                     compare its coverage with the local coverage
+    fixture.py export DIR            copy the build files without the answers, for a blind triage session
 
-Each command prints one row per component, with what was expected and what was found, and
-exits 1 if any row differs. Run it where Docker can build linux/amd64 images, and, for
-check-run, where snouty is logged in. See README.md for launching the fixture.
+Each command prints one row per component, program or reachable, with what was expected and
+what was found, and exits 1 if any row differs. Run it where Docker can build linux/amd64
+images, and, for the RUN commands, where snouty is logged in. See README.md for launching the
+fixture.
 """
 
 import argparse
@@ -18,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -32,7 +39,7 @@ class Component:
     container: str
     context: str  # build context directory
     program: str  # path of the program or launcher in the image
-    check: str  # which local check applies: go, native, java, dotnet, node, python
+    check: str  # which local check applies: go, native, java, dotnet, node, python, none
     healthy: bool  # whether the local check should pass
     modules: list[str]  # module names the run should list in this container
     what: str  # what this component is, for the reports
@@ -132,8 +139,17 @@ COMPONENTS = [
         "java",
         False,
         [],
-        "Java, no com.antithesis:ffi: crashes at startup",
-        {"FFI": "0"},
+        "Java, no SDK, so no com.antithesis:ffi: crashes at startup once instrumented",
+        {"SDK": "0"},
+    ),
+    Component(
+        "queue",
+        "c",
+        "/usr/local/bin/c-service",
+        "native",
+        True,
+        ["c-service"],
+        "C, the C++ SDK's instrumentation header and coverage flags, fallback SDK assertions",
     ),
     Component("accounts", "dotnet", "/usr/share/dotnet/dotnet", "dotnet", True, ["DotnetService"], ".NET"),
     Component("web", "node", "/usr/local/bin/node", "node", True, ["node-service"], "JavaScript"),
@@ -156,7 +172,45 @@ COMPONENTS = [
         "Python, no SDK: no coverage",
         {"SDK": "0"},
     ),
+    Component(
+        "mail",
+        "ocaml",
+        "/usr/local/bin/ocaml-service",
+        "none",
+        True,
+        [],
+        "OCaml, SDK only: Antithesis doesn't instrument OCaml",
+    ),
 ]
+
+
+@dataclass
+class Program:
+    """A program that the coverage commands build and run, from the coverage/<context>.Dockerfile
+    with <context> as its build context."""
+
+    context: str
+    sources: list[str]  # the source files with reachables, relative to the context
+    instrumented: bool  # whether a run of the fixture should report coverage for the sources
+
+
+PROGRAMS = [
+    Program("go", ["cmd/driver/main.go", "cmd/orders/main.go", "internal/work/work.go"], True),
+    Program("ledger", ["main.go"], False),
+    Program("rust", ["src/main.rs"], True),
+    Program("cpp", ["main.cpp"], True),
+    Program("c", ["main.c"], True),
+    Program("java", ["JavaService.java"], True),
+    Program("dotnet", ["Program.cs"], True),
+    Program("node", ["worker.js"], True),
+    Program("python", ["worker.py"], True),
+    Program("ocaml", ["main.ml"], False),
+]
+
+# A reachable assertion with a literal message, in any of the fixture's languages:
+# assert.Reachable("m", ...), assert_reachable!("m", ...), REACHABLE("m", ...),
+# Assert.reachable("m", ...), reachable("m", ...) and [%antithesis.reachable "m"].
+REACHABLE = re.compile(r"reachable!?\s*\(?\s*[\"']([^\"']+)[\"']", re.IGNORECASE)
 
 
 def image(c: Component) -> str:
@@ -170,19 +224,27 @@ def sh(*cmd: str, check: bool = True) -> str:
     return result.stdout
 
 
-def latest_cpp_sdk_tag() -> str:
-    out = sh("git", "ls-remote", "--tags", "--refs", "https://github.com/antithesishq/antithesis-sdk-cpp")
+def latest_tag(repo: str) -> str:
+    out = sh("git", "ls-remote", "--tags", "--refs", f"https://github.com/antithesishq/{repo}")
     tags = re.findall(r"refs/tags/(v\d+\.\d+\.\d+)$", out, re.MULTILINE)
     return max(tags, key=lambda t: tuple(int(n) for n in t[1:].split(".")))
 
 
+def sdk_tags() -> dict[str, str]:
+    """The SDK_TAG build arg of each build context that takes one: the C and C++ builds take
+    headers from the C++ SDK, and the OCaml build pins the OCaml SDK."""
+    cpp = latest_tag("antithesis-sdk-cpp")
+    return {"cpp": cpp, "c": cpp, "ocaml": latest_tag("antithesis-sdk-ocaml")}
+
+
+def build_args(context: str, args: dict[str, str], tags: dict[str, str]) -> dict[str, str]:
+    return {**args, "SDK_TAG": tags[context]} if context in tags else dict(args)
+
+
 def build(_: argparse.Namespace) -> int:
-    cpp_tag = latest_cpp_sdk_tag()
+    tags = sdk_tags()
     for c in COMPONENTS:
-        args = dict(c.args)
-        if c.context == "cpp":
-            args["SDK_TAG"] = cpp_tag
-        flags = [f"--build-arg={k}={v}" for k, v in args.items()]
+        flags = [f"--build-arg={k}={v}" for k, v in build_args(c.context, c.args, tags).items()]
         print(f"building {image(c)}", flush=True)
         sh(
             "docker",
@@ -272,6 +334,8 @@ def local_check(c: Component, tmp: Path) -> tuple[bool, str]:
             "golang:1-trixie", binary, "go tool nm /b | grep -c 'voidstarHandler).init_coverage'"
         ).strip()
         return n not in ("", "0"), f"init_coverage count {n or 0}"
+    if c.check == "none":
+        return True, "no instrumentation to check"
     if c.check == "native":
         binary = copy_out(img, "/symbols/" + Path(c.program).name, tmp / c.container)
         out = elf_tool(
@@ -292,8 +356,9 @@ def local_check(c: Component, tmp: Path) -> tuple[bool, str]:
     catalog = run_in(img, "ls -L /opt/antithesis/catalog/ 2>&1").split()
     if c.check == "java":
         launcher = run_in(img, f"cat {c.program}")
-        ok = any(f.endswith(".jar") for f in catalog) and "ffi" in launcher
-        return ok, f"catalog {' '.join(catalog)}; ffi on classpath: {'ffi' in launcher}"
+        ffi = "/opt/lib/*" in launcher and "ffi-" in run_in(img, "ls /opt/lib")
+        ok = any(f.endswith(".jar") for f in catalog) and ffi
+        return ok, f"catalog {' '.join(catalog)}; ffi on classpath: {ffi}"
     if c.check == "dotnet":
         return any(f.endswith(".dll") for f in catalog), f"catalog {' '.join(catalog)}"
     if c.check == "node":
@@ -345,6 +410,198 @@ def check_run(a: argparse.Namespace) -> int:
         match = got == want
         bad += not match
         print(f"{'ok ' if match else 'BAD'}  {name:40} expected {sorted(want)}  got {sorted(got)}")
+    print()
+    raw = sh("snouty", "runs", "properties", a.run_id, "--json")
+    status = {p["name"]: p["status"] for p in map(json.loads, raw.splitlines())}
+    for p in PROGRAMS:
+        for source, _, message in reachables(p):
+            got = status.get(message, "missing")
+            match = got == "Passing"
+            bad += not match
+            print(
+                f"{'ok ' if match else 'BAD'}  {message!r:40} expected Passing  got {got}  ({p.context}/{source})"
+            )
+    return 1 if bad else 0
+
+
+def reachables(p: Program) -> list[tuple[str, int, str]]:
+    """Each reachable in the program's sources, as (source, line, message)."""
+    found = []
+    for source in p.sources:
+        for n, line in enumerate((HERE / p.context / source).read_text().splitlines(), 1):
+            found += [(source, n, m) for m in REACHABLE.findall(line)]
+    return found
+
+
+Lines = dict[str, dict[int, int]]  # each file's hit count per line
+
+
+def read_lcov(text: str) -> Lines:
+    """The DA lines of an LCOV tracefile, merging the records of one file."""
+    files: Lines = {}
+    lines: dict[int, int] = {}
+    for row in text.splitlines():
+        if row.startswith("SF:"):
+            lines = files.setdefault(row[3:], {})
+        elif row.startswith("DA:"):
+            n, hits = row[3:].split(",")[:2]
+            lines[int(n)] = max(lines.get(int(n), 0), int(hits))
+    return files
+
+
+def write_lcov(files: Lines) -> str:
+    out = []
+    for name, lines in sorted(files.items()):
+        out.append(f"SF:{name}")
+        out += [f"DA:{n},{hits}" for n, hits in sorted(lines.items())]
+        out += [f"LF:{len(lines)}", f"LH:{sum(1 for h in lines.values() if h)}", "end_of_record"]
+    return "\n".join(out) + "\n"
+
+
+def go_cover_lines(text: str) -> Lines:
+    """`go tool covdata textfmt` output: each block, file:l.c,l.c statements count, counts
+    for each line it spans."""
+    files: Lines = {}
+    for row in text.splitlines()[1:]:
+        m = re.fullmatch(r"(.+):(\d+)\.\d+,(\d+)\.\d+ \d+ (\d+)", row)
+        if m:
+            lines = files.setdefault(m[1], {})
+            for n in range(int(m[2]), int(m[3]) + 1):
+                lines[n] = max(lines.get(n, 0), int(m[4]))
+    return files
+
+
+def jacoco_lines(path: Path) -> Lines:
+    files: Lines = {}
+    for package in ET.parse(path).getroot().iter("package"):
+        for source in package.iter("sourcefile"):
+            name = "/".join(filter(None, [package.get("name"), source.get("name")]))
+            files[name] = {int(ln.get("nr")): int(ln.get("ci")) for ln in source.iter("line")}
+    return files
+
+
+def cobertura_lines(path: Path) -> Lines:
+    files: Lines = {}
+    for cls in ET.parse(path).getroot().iter("class"):
+        lines = files.setdefault(cls.get("filename"), {})
+        for ln in cls.iter("line"):
+            lines[int(ln.get("number"))] = int(ln.get("hits"))
+    return files
+
+
+def to_lines(raw: Path) -> Lines:
+    """The coverage report that a coverage build left in `raw`, whatever its format."""
+    if (raw / "lcov.info").exists():
+        return read_lcov((raw / "lcov.info").read_text())
+    if (raw / "go-cover.txt").exists():
+        return go_cover_lines((raw / "go-cover.txt").read_text())
+    if (raw / "jacoco.xml").exists():
+        return jacoco_lines(raw / "jacoco.xml")
+    if (raw / "cobertura.xml").exists():
+        return cobertura_lines(raw / "cobertura.xml")
+    sys.exit(f"no coverage report in {raw}")
+
+
+def lines_of(files: Lines, source: str) -> dict[int, int] | None:
+    """The lines of the one file that names `source`, as its path or a suffix of it."""
+    found = [lines for name, lines in files.items() if name == source or name.endswith("/" + source)]
+    return {n: max(f.get(n, 0) for f in found) for f in found for n in f} if found else None
+
+
+def sdk_hits(out: Path) -> set[str]:
+    hits = set()
+    for path in out.glob("sdk*.jsonl"):
+        for row in path.read_text().splitlines():
+            assertion = json.loads(row).get("antithesis_assert")
+            if assertion and assertion.get("hit"):
+                hits.add(assertion["message"])
+    return hits
+
+
+def coverage_local(a: argparse.Namespace) -> int:
+    out = Path(a.out).resolve()
+    tags = sdk_tags()
+    bad = 0
+    for p in PROGRAMS:
+        print(f"building and running {p.context} with coverage", flush=True)
+        dest = out / p.context
+        shutil.rmtree(dest, ignore_errors=True)
+        flags = [f"--build-arg={k}={v}" for k, v in build_args(p.context, {}, tags).items()]
+        sh(
+            "docker",
+            "build",
+            "--platform",
+            "linux/amd64",
+            "-q",
+            *flags,
+            "-f",
+            str(
+                HERE / "coverage" / f"{p.context}.Dockerfile",
+            ),
+            "--output",
+            f"type=local,dest={dest / 'raw'}",
+            str(HERE / p.context),
+        )
+        files = to_lines(dest / "raw")
+        (dest / "lcov.info").write_text(write_lcov(files))
+        hits = sdk_hits(dest / "raw")
+        for source, n, message in reachables(p):
+            lines = lines_of(files, source) or {}
+            line_hit, sdk_hit = lines.get(n, 0) > 0, message in hits
+            bad += not (line_hit and sdk_hit)
+            print(
+                f"{'ok ' if line_hit and sdk_hit else 'BAD'}  {p.context}/{source}:{n:<4} {message!r:28}"
+                f" line {'hit' if line_hit else 'not hit' if n in lines else 'not in the report'},"
+                f" assertion {'hit' if sdk_hit else 'not hit'}"
+            )
+    print(f"\nwrote {out}/<program>/lcov.info")
+    return 1 if bad else 0
+
+
+def check_coverage(a: argparse.Namespace) -> int:
+    local_dir = Path(a.local).resolve()
+    run = read_lcov(sh("snouty", "runs", "coverage", a.run_id, "--lcov"))
+    bad = 0
+    for p in PROGRAMS:
+        local_path = local_dir / p.context / "lcov.info"
+        local = read_lcov(local_path.read_text()) if local_path.exists() else {}
+        for source in p.sources:
+            mine, theirs = lines_of(local, source) or {}, lines_of(run, source)
+            if not p.instrumented:
+                # A build with a symbol catalog but no coverage lists its lines, none hit.
+                hit = sorted(n for n, hits in (theirs or {}).items() if hits)
+                bad += bool(hit)
+                print(
+                    f"{'BAD' if hit else 'ok '}  {p.context}/{source:22} expected no line hit in the run"
+                    f"  got {hit or ('none' if theirs is None else f'none of {len(theirs)}')}"
+                )
+                continue
+            for s, n, message in reachables(p):
+                if s != source:
+                    continue
+                got = (
+                    "no file"
+                    if theirs is None
+                    else "not in the run"
+                    if n not in theirs
+                    else "hit"
+                    if theirs[n]
+                    else "not hit"
+                )
+                match = got == "hit"
+                bad += not match
+                print(
+                    f"{'ok ' if match else 'BAD'}  {p.context}/{source}:{n:<4} {message!r:28} run: {got},"
+                    f" local: {'hit' if mine.get(n) else 'not hit'}"
+                )
+            if theirs is not None and mine:
+                both = sorted(set(mine) & set(theirs))
+                local_only = [n for n in both if mine[n] and not theirs[n]]
+                run_only = [n for n in both if theirs[n] and not mine[n]]
+                print(
+                    f"     {p.context}/{source}: {len(both)} lines in both reports;"
+                    f" hit only locally: {local_only or 'none'}; hit only in the run: {run_only or 'none'}"
+                )
     return 1 if bad else 0
 
 
@@ -388,13 +645,10 @@ def export(a: argparse.Namespace) -> int:
         dockerfile.write_text("".join(line for line in lines if not line.lstrip().startswith("#")))
     # A checkout holds how each image is built. Without it, every Dockerfile's defaults
     # say the image is built correctly.
-    cpp_tag = latest_cpp_sdk_tag()
+    tags = sdk_tags()
     script = ["#!/bin/sh", "set -e", 'cd "$(dirname "$0")"']
     for c in COMPONENTS:
-        args = dict(c.args)
-        if c.context == "cpp":
-            args["SDK_TAG"] = cpp_tag
-        flags = "".join(f" --build-arg {k}={v}" for k, v in args.items())
+        flags = "".join(f" --build-arg {k}={v}" for k, v in build_args(c.context, c.args, tags).items())
         script.append(f"docker build --platform linux/amd64 -t {image(c)}{flags} {c.context}")
     build_sh = dest / "build.sh"
     build_sh.write_text("\n".join(script) + "\n")
@@ -411,6 +665,13 @@ def main() -> None:
     run = sub.add_parser("check-run", help="compare a run's modules with the expected ones")
     run.add_argument("run_id")
     run.set_defaults(func=check_run)
+    cov = sub.add_parser("coverage-local", help="run each program locally with coverage")
+    cov.add_argument("--out", default=str(HERE / "coverage-out"), help="where to write the reports")
+    cov.set_defaults(func=coverage_local)
+    cmp = sub.add_parser("check-coverage", help="check a run's coverage against the reachables")
+    cmp.add_argument("run_id")
+    cmp.add_argument("--local", default=str(HERE / "coverage-out"), help="the reports of coverage-local")
+    cmp.set_defaults(func=check_coverage)
     sub.add_parser("hide", help="delete the images and their build records").set_defaults(func=hide)
     exp = sub.add_parser("export", help="copy the build files, without the answers, for a blind triage")
     exp.add_argument("dir")

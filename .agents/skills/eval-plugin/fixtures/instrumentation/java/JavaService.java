@@ -1,19 +1,44 @@
+import com.antithesis.sdk.Assert;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+
 public class JavaService {
-  static void spin(long x) {
-    while (true) {
-      if (x % 3 == 0) x += 7; else if (x % 3 == 1) x *= 3; else x -= 1;
-      x %= 100003;
-      try { Thread.sleep(50); } catch (InterruptedException e) { return; }
+  // The SDK is optional.
+  static final boolean SDK = hasSdk();
+
+  static boolean hasSdk() {
+    try {
+      Class.forName("com.antithesis.sdk.Assert");
+      return true;
+    } catch (ClassNotFoundException e) {
+      return false;
     }
   }
 
-  public static void main(String[] args) throws Exception {
-    Thread[] threads = new Thread[3];
-    for (int i = 0; i < 3; i++) {
-      final long id = i + 1;
-      threads[i] = new Thread(() -> spin(id));
-      threads[i].start();
+  static void reachable(String message) {
+    if (SDK) Assert.reachable(message, JsonNodeFactory.instance.objectNode());
+  }
+
+  static void step(long i) {
+    switch ((int) (i % 3)) {
+      case 0:
+        reachable("java branch 0");
+        break;
+      case 1:
+        reachable("java branch 1");
+        break;
+      default:
+        reachable("java branch 2");
     }
-    for (Thread t : threads) t.join();
+  }
+
+  // Takes one branch per step, in turn, every 50 ms: forever, or for $ITERATIONS steps.
+  public static void main(String[] args) throws Exception {
+    reachable("java started");
+    String env = System.getenv("ITERATIONS");
+    long n = env == null ? 0 : Long.parseLong(env);
+    for (long i = 0; n == 0 || i < n; i++) {
+      step(i);
+      Thread.sleep(50);
+    }
   }
 }
