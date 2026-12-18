@@ -351,18 +351,22 @@ def check_run(a: argparse.Namespace) -> int:
 def hide(_: argparse.Namespace) -> int:
     """Delete what Docker keeps of the builds: the images, and BuildKit's build history and
     cache, whose records hold each build's args and its Dockerfile with the comments."""
+
+    # `snouty launch` tags each image again under the tenant's registry, such as
+    # registry.<tenant>.antithesis.com/shop-ledger, and that copy keeps the same history.
+    def ours(repository: str) -> bool:
+        return repository.rsplit("/", 1)[-1].startswith(f"{TAG}-")
+
     images = [
         i
         for i in sh("docker", "images", "--format", "{{.Repository}}:{{.Tag}}").split()
-        if i.startswith(f"{TAG}-")
+        if ours(i.rsplit(":", 1)[0])
     ]
     if images:
         sh("docker", "rmi", "-f", *images)
     sh("docker", "buildx", "history", "rm", "--all")
     sh("docker", "builder", "prune", "-af")
-    left = [
-        i for i in sh("docker", "images", "--format", "{{.Repository}}").split() if i.startswith(f"{TAG}-")
-    ]
+    left = [i for i in sh("docker", "images", "--format", "{{.Repository}}").split() if ours(i)]
     history = sh("docker", "buildx", "history", "ls", "--format", "{{.Ref}}").split()
     if left or history:
         sys.exit(f"still there: images {left}, build records {history}")

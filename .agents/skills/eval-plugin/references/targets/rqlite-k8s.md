@@ -24,12 +24,20 @@ And during the session:
 
 ## Setup and cost
 
-No eval has run this target yet. Record the image build time, the local k3d loop's time, setup time in a run, and billing here after the first one.
+Eval 5 (2026-12-15, Claude Code, plugin 0.3.0, v10.10.2) was the first run of this target.
+
+- The sandbox needs `kubectl`, `k3d`, `kapp` and `helm` installed and a k3d cluster created before the session: eval 5 installed kubectl 1.37.4, k3d 5.9.0, kapp 0.66.3 and helm 4.3.3, with one cluster, `dev`, using the `local-path` storage class.
+- The workload session fixed every manifest rule above before its first launch, launched 45 minutes in, and took 3h50m. It didn't ask which cluster to use (only one existed) and left its kapp app deployed.
+- Setup in a run takes seconds once the images pull. Billing is about the cap, as for `rqlite`. The track used 286 compute hours: workload 78, patterns 124, verify 26, launch 24, properties 12, debugging 18 (one of them orphaned by the monitor session).
 
 ## Expected findings
 
 The bugs in `references/targets/rqlite.md`, at the same commit. Kubernetes restarts a killed pod after its own backoff, rather than when the fault ends, which may change which of them a run reaches. Never mention them in a prompt.
 
+In eval 5 this track found more of them than the Compose track: the `trailing_logs` livelock (raft#741), the `installSnapshot` stall, boot canceled and boot timeout, the snapshot resend loop, the snapshot-store collision, the snapshot panic, and the Raft divergence (raft#695), plus the new `wal-staging` exit and the bootstrapper `select` race. Its faults continued to the end of each timeline; the Compose track's driver stopped them at vtime 80.
+
 ## Quirks
 
 - A killed pod's fault event has `max_duration` `"0"`, since Kubernetes, not Antithesis, restarts it.
+- On exe.dev sandboxes, `snouty settings show` names a proxy alias (`oh-antithesis-docker.int.exe.xyz`) as the registry. Compose runs accept images named with it, but a Kubernetes manifest that names it can't pull, and the run goes incomplete. Name built images without a registry (`<name>:<tag>`) in the manifests: Antithesis resolves them against the tenant registry (eval 5 checked this with a probe run).
+- Logs of deep moments can fail to download with a `Moment too deep` error when the raft#741 loop floods the logs (6 million lines in one run).
