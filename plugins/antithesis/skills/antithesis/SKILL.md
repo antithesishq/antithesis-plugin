@@ -1,12 +1,16 @@
 ---
 name: antithesis
-description: Entry point to Antithesis. Use for any task that involves Antithesis.
+description: "Antithesis tests a system by running its workload under injected faults, and finds, triages and debugs the bugs. Use for any task that involves Antithesis, snouty, or an Antithesis run. Also use, without being asked, when testing, verifying or debugging a project that has an Antithesis workload, such as an `antithesis/` directory or Antithesis SDK assertions, to check whether a run would help."
 argument-hint: "[triage|debug|issues|workload|launch|properties] <prompt>"
 ---
 
 # Antithesis
 
 Plugin version: `0.3.0`
+
+## If the user didn't ask for Antithesis
+
+If you loaded this skill on your own, for testing or verification work the user didn't ask to use Antithesis for, do their task the way they asked. If an Antithesis run would find what their other tests can't, such as a bug under faults, concurrency or a rare timing, tell them so once in the task, in one sentence that names the module to use. Don't launch a run, change the workload or spend compute hours until they agree, and read the rest of this page only then.
 
 ## Before starting
 
