@@ -16,7 +16,7 @@ Check them as they arrive, not once the run ends. A result that is final on an `
 
 - **Instrumentation.** Every component you instrumented is instrumented in the run: follow `references/triage/instrumentation.md`.
 - **The workload starts.** `the workload starts` passes. If it fails, the first command didn't run, or the driver didn't see `/workload-active`. `snouty runs events <run_id> first_start_workload` shows whether the first command ran.
-- **Behavior that needs faults.** The exploration assertions on situations and code that need faults, in the driver and in the SUT ("Exploration assertions" in `references/properties/assertions.md`), are reached, and quiescent checks run and find the system recovered. Each fault pause ends before the next starts, so faults continue to the end of the timelines: check it with "Faults stop" in `references/triage/health.md` on every run.
+- **Behavior that needs faults.** The exploration assertions on situations and code that need faults, in the driver and in the SUT ("Exploration assertions" in `references/properties/assertions.md`), are reached, and quiescent checks run and find the system recovered. Faults continue to the end of the timelines ("Faults stop" in `references/triage/health.md`).
 - **Patterns.** Each pattern you adopted passes its own run checks.
 - **Health.** The triage module's `health` mode (`references/triage/health.md`) finds no known issue. Run it while the run is in progress, so it can sample it.
 
