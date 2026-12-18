@@ -23,11 +23,11 @@ Pass `--performance-tier turbo` for a run over 48 compute hours, and `standard` 
 
 ## Compute budget
 
-The task's compute budget, from the user or the default in `SKILL.md`, covers every test run and debugging session that you or your subagents start for the task. In the sum below, your runs and sessions include those your subagents started. A debugging session bills its tier's cores for each hour until it ends or you cancel it. Before you launch a run or start a debugging session, add up:
+The task's compute budget, from the user or the default in `SKILL.md`, covers every test run and debugging session that you or your subagents start for the task. In the sum below, your runs and sessions include those your subagents started. A debugging session bills 48 compute hours an hour until it ends or you cancel it. Before you launch a run or start a debugging session, add up:
 
 - the compute hours of your runs and sessions that have ended, from `snouty runs usage --after <when the task started>`. It lists every run on the tenant, so count only the run IDs of yours ("Finding your runs");
-- the `--max-compute-hours` of your runs still going, and, for each open session, its tier's cores times the hours so far, which `runs usage` doesn't list until they end;
-- the new run's `--max-compute-hours`, or the new session's minimum ("Performance tiers" in `references/antithesis/explainer.md`), not its `--duration`, since you cancel it once you're done.
+- the `--max-compute-hours` of your runs still going, and 48 per hour so far of each open session, which `runs usage` doesn't list until they end;
+- the new run's `--max-compute-hours`, or the new session's minimum of 24 ("Performance tiers" in `references/antithesis/explainer.md`), not its `--duration`, since you cancel it once you're done.
 
 Start it only if the total stays within the budget. Otherwise, stop and tell the user what you've spent and what you'd run next. Give each subagent that may start runs or sessions its share of what's left, as its budget.
 
