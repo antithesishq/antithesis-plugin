@@ -16,7 +16,7 @@ OCaml isn't among the languages Antithesis instruments.
 
 ## Local coverage
 
-Use `bisect_ppx`. No release of it builds with the ppxlib that `ppx_antithesis` needs, so pin the branch that does: `opam pin add -yn bisect_ppx https://github.com/patricoferris/bisect_ppx.git#5.2`.
+Use `bisect_ppx`. No release of it builds with the ppxlib that `ppx_antithesis` needs, so pin the commit of aantron/bisect_ppx#448 that does: `opam pin add -yn bisect_ppx https://github.com/patricoferris/bisect_ppx.git#7061d643ff492b0045796357ee6917ded21fb1f0`. Once a bisect_ppx release on opam supports ppxlib 0.36, install that instead.
 
 ## Hegel driver
 

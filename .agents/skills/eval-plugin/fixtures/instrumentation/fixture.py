@@ -413,12 +413,20 @@ def check_run(a: argparse.Namespace) -> int:
         bad += not match
         print(f"{'ok ' if match else 'BAD'}  {name:40} expected {sorted(want)}  got {sorted(got)}")
     print()
-    raw = sh("snouty", "runs", "properties", a.run_id, "--json")
+    raw = sh("snouty", "runs", "properties", a.run_id, "--json", check=False)
     # A reachable's property is named after its message, as "Reachability assertions: <message>".
     status = {p["name"].split(": ", 1)[-1]: p["status"] for p in map(json.loads, raw.splitlines())}
+    done = json.loads(sh("snouty", "--json", "runs", "show", a.run_id)).get("status") not in (
+        "starting",
+        "in_progress",
+    )
     for p in PROGRAMS:
         for source, _, message in reachables(p):
-            got = status.get(message, "missing")
+            got = status.get(message)
+            if got is None and not done:
+                print(f"wait {message!r:40} not reported yet  ({p.context}/{source})")
+                continue
+            got = got or "missing"
             match = got == "Passing"
             bad += not match
             print(
