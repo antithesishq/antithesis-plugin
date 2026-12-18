@@ -88,6 +88,10 @@ run = "{{vars.check}} docs"
 description = "Manifest versions agree"
 run = "{{vars.check}} versions"
 
+[tasks."check:package"]
+description = "The release tarball and its SHA256SUMS agree"
+run = "{{vars.check}} package"
+
 [tasks."check:changelog"]
 description = "A new version has changelog notes"
 run = "{{vars.check}} changelog"
