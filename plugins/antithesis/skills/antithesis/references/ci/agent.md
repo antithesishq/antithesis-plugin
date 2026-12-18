@@ -13,7 +13,7 @@ The agent explains and reports; it never decides a gate. The pull request gate p
 
 ## The prompt
 
-Give the agent everything it would otherwise ask the user, since nobody answers: the run, the mode, the compute budget for its debugging sessions, where to report, and what not to do. For example, for the nightly run:
+Give the agent everything it would otherwise ask the user, since nobody answers: the run, the mode, the compute budget for its runs and debugging sessions, where to report, and what not to do. Have every run it launches leave out `--source` and use a test name of its own, such as `<repo>/<workload>/triage`, so the sweep and the pull request gate never mistake it for a scheduled run. For example, for the nightly run:
 
 ```text
 /antithesis triage summary <run_id>. This is the nightly run of main.
@@ -21,8 +21,9 @@ Compute budget: 100 compute hours. Root-cause each new failure you're confident
 is a bug. File each new one as a GitHub issue in <owner>/<repo>, labelled
 `antithesis`, and add this run to the issues of known ones. A property that
 passed in the previous run of main, <previous_run_id>, most likely broke in the
-commits between <previous_commit> and <commit>: start there. Don't push code or
-open pull requests.
+commits between <previous_commit> and <commit>: start there. Launch any run
+without --source and with --test-name <repo>/<workload>/triage. Don't push code
+or open pull requests.
 ```
 
 Adapt it per piece:
