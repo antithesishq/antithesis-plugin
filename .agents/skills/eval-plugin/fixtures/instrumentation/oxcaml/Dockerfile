@@ -1,9 +1,10 @@
 # OxCaml, with the Antithesis SDK, compiled with -gated-trace-pc-guard and linked with the C++
-# SDK's instrumentation header. No OxCaml release has the flag yet, so build the compiler from main.
+# SDK's instrumentation header. No OxCaml release has the flag yet, so build the compiler from a commit of main.
 FROM ocaml/opam:debian-13 AS build
 ARG SDK_TAG
 ARG CPP_SDK_TAG
-ARG OXCAML_REF=main
+# The main commit the fixture last passed with: main can break the build at any commit.
+ARG OXCAML_REF=be591dd6c99b9788abc543309f41f1a9de833d40
 RUN sudo apt-get update -qq && sudo apt-get install -y -qq autoconf rsync >/dev/null
 RUN opam update -q && opam switch create ox --empty --repos ox=git+https://github.com/oxcaml/opam-repository.git,default
 ENV OPAMSWITCH=ox
@@ -15,8 +16,8 @@ WORKDIR /src
 COPY --chown=opam . .
 RUN test -n "$CPP_SDK_TAG" \
  && curl -sfLo antithesis_instrumentation.h https://raw.githubusercontent.com/antithesishq/antithesis-sdk-cpp/$CPP_SDK_TAG/antithesis_instrumentation.h \
- && opam exec -- dune build --release ./main.exe \
- && sudo mkdir -p /out /symbols && sudo cp _build/default/main.exe /out/oxcaml-service && sudo cp /out/oxcaml-service /symbols/
+ && opam exec -- dune build --release ./notify.exe \
+ && sudo mkdir -p /out /symbols && sudo cp _build/default/notify.exe /out/oxcaml-service && sudo cp /out/oxcaml-service /symbols/
 
 FROM debian:trixie-slim
 COPY --from=build /out/ /usr/local/bin/

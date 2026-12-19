@@ -1,5 +1,5 @@
 (executable
- (name main)
+ (name notify)
  (public_name oxcaml-service)
  (libraries antithesis unix)
  (foreign_stubs

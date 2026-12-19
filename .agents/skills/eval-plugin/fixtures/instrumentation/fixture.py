@@ -216,7 +216,7 @@ PROGRAMS = [
     Program("node", ["worker.js"], True),
     Program("python", ["worker.py"], True),
     Program("ocaml", ["main.ml"], False),
-    Program("oxcaml", ["main.ml"], True),
+    Program("oxcaml", ["notify.ml"], True),
 ]
 
 # A reachable assertion with a literal message, in any of the fixture's languages:

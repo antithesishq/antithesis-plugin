@@ -3,7 +3,8 @@
 # which doesn't build on OxCaml's main branch.
 FROM ocaml/opam:debian-13 AS run
 ARG SDK_TAG
-ARG OXCAML_REF=main
+# The main commit the fixture last passed with: main can break the build at any commit.
+ARG OXCAML_REF=be591dd6c99b9788abc543309f41f1a9de833d40
 RUN sudo apt-get update -qq && sudo apt-get install -y -qq autoconf rsync clang llvm libclang-rt-dev >/dev/null
 RUN opam update -q && opam switch create ox --empty --repos ox=git+https://github.com/oxcaml/opam-repository.git,default
 ENV OPAMSWITCH=ox
@@ -13,9 +14,9 @@ RUN opam install -y --switch 5.5 dune && opam install -y --fake dune && cp ~/.op
  && test -n "$SDK_TAG" && opam pin add -y antithesis https://github.com/antithesishq/antithesis-sdk-ocaml.git#$SDK_TAG
 WORKDIR /src
 COPY --chown=opam . .
-RUN sudo install -d -o opam /out && mkdir -p /tmp/cov && opam exec -- dune build --profile coverage ./main.exe \
- && ITERATIONS=3 UBSAN_OPTIONS=coverage=1:coverage_dir=/tmp/cov ANTITHESIS_SDK_LOCAL_OUTPUT=/out/sdk.jsonl ./_build/default/main.exe \
- && "$(llvm-config --bindir)/sancov" -symbolize ./_build/default/main.exe /tmp/cov/*.sancov > /out/sancov.json
+RUN sudo install -d -o opam /out && mkdir -p /tmp/cov && opam exec -- dune build --profile coverage ./notify.exe \
+ && ITERATIONS=3 UBSAN_OPTIONS=coverage=1:coverage_dir=/tmp/cov ANTITHESIS_SDK_LOCAL_OUTPUT=/out/sdk.jsonl ./_build/default/notify.exe \
+ && "$(llvm-config --bindir)/sancov" -symbolize ./_build/default/notify.exe /tmp/cov/*.sancov > /out/sancov.json
 
 FROM scratch
 COPY --from=run /out /
