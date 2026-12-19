@@ -1,0 +1,8 @@
+(executable
+ (name main)
+ (public_name ocaml-service)
+ (libraries antithesis unix)
+ (instrumentation
+  (backend bisect_ppx))
+ (preprocess
+  (pps ppx_antithesis)))

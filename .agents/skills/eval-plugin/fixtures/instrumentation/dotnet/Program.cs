@@ -1,15 +1,28 @@
+using System;
 using System.Threading;
+using Antithesis.SDK;
 
-static void Spin(long x)
+static void Step(long i)
 {
-    while (true)
+    switch (i % 3)
     {
-        if (x % 3 == 0) x += 7; else if (x % 3 == 1) x *= 3; else x -= 1;
-        x %= 100003;
-        Thread.Sleep(50);
+        case 0:
+            Assert.Reachable("dotnet branch 0");
+            break;
+        case 1:
+            Assert.Reachable("dotnet branch 1");
+            break;
+        default:
+            Assert.Reachable("dotnet branch 2");
+            break;
     }
 }
 
-var threads = new Thread[3];
-for (int i = 0; i < 3; i++) { long id = i + 1; threads[i] = new Thread(() => Spin(id)); threads[i].Start(); }
-foreach (var t in threads) t.Join();
+// Takes one branch per step, in turn, every 50 ms: forever, or for $ITERATIONS steps.
+Assert.Reachable("dotnet started");
+long n = long.TryParse(Environment.GetEnvironmentVariable("ITERATIONS"), out var v) ? v : 0;
+for (long i = 0; n == 0 || i < n; i++)
+{
+    Step(i);
+    Thread.Sleep(50);
+}
