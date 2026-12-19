@@ -19,6 +19,7 @@ If you loaded this skill on your own, without the user naming Antithesis:
 
 - Read `references/antithesis/explainer.md`.
 - Run `snouty doctor`. If it reports a problem, follow `references/antithesis/snouty-setup.md`.
+- **Check for a plugin update**, once per task: `[ -n "$ANTITHESIS_PLUGIN_NO_UPDATE_CHECK" ] || snouty plugin version`. If it prints a version newer than the one above, tell the user in your next message that it's out, and link <https://github.com/antithesishq/antithesis-plugin#update>. Don't update the plugin yourself. If the command prints nothing or fails, go on.
 
 ### Dependencies
 
