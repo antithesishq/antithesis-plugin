@@ -6,11 +6,13 @@ ARG CPP_SDK_TAG
 # The main commit the fixture last passed with: main can break the build at any commit.
 ARG OXCAML_REF=be591dd6c99b9788abc543309f41f1a9de833d40
 RUN sudo apt-get update -qq && sudo apt-get install -y -qq autoconf rsync >/dev/null
-RUN opam update -q && opam switch create ox --empty --repos ox=git+https://github.com/oxcaml/opam-repository.git,default
+# The image's own switch, named after its OCaml version, which builds the dune.
+RUN opam switch show > ~/stock-switch && opam update -q && opam switch create ox --empty --repos ox=git+https://github.com/oxcaml/opam-repository.git,default
 ENV OPAMSWITCH=ox
 RUN opam pin add -y oxcaml-compiler "git+https://github.com/oxcaml/oxcaml.git#$OXCAML_REF"
 # No dune release builds on main, so take a dune built by the stock compiler.
-RUN opam install -y --switch 5.5 dune && opam install -y --fake dune && cp ~/.opam/5.5/bin/dune "$(opam var bin)/dune" \
+RUN stock=$(cat ~/stock-switch) && opam install -y --switch "$stock" dune && opam install -y --fake dune \
+ && cp "$(opam var --switch "$stock" bin)/dune" "$(opam var bin)/dune" \
  && test -n "$SDK_TAG" && opam pin add -y antithesis https://github.com/antithesishq/antithesis-sdk-ocaml.git#$SDK_TAG
 WORKDIR /src
 COPY --chown=opam . .
