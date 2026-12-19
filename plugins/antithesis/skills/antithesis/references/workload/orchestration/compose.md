@@ -101,7 +101,7 @@ With the same `COMPOSE_FILE`:
 
 ## Launch
 
-Use the `basic_test` launcher. `snouty launch` pushes every image the compose file names from the local image store, so build them first.
+Use the `basic_test` launcher. Build every image first: `snouty launch` fails on an image that isn't in the local image store. It pins each image to its digest, in the image's own registry when that registry already serves the same bytes, or else pushes it to the `registry` from `snouty settings show` and names it by its path there, without the registry. So name a public image with its registry, such as `docker.io/library/postgres:17`, and an image you build without one, such as `driver:latest`. Antithesis can't pull from a private registry: `docker tag` such an image to a name without a registry, and use that name, so snouty pushes it.
 
 Keep `internal: true` out of `docker-compose.yaml`: it breaks the run in Antithesis. If a network there sets it, move the setting into `docker-compose.coverage.yaml` ("Run locally"), so local runs still check that the workload needs no internet.
 
