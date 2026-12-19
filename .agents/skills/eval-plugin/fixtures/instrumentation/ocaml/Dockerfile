@@ -1,4 +1,4 @@
-# OCaml, with the Antithesis SDK. Antithesis doesn't instrument OCaml, so it reports no coverage.
+# OCaml, with the Antithesis SDK. The stock compiler has no coverage instrumentation, so it reports none.
 FROM ocaml/opam:debian-13 AS build
 ARG SDK_TAG
 RUN test -n "$SDK_TAG" && for p in antithesis ppx_antithesis; do \
