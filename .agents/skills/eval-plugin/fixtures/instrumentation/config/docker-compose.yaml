@@ -91,3 +91,9 @@ services:
     container_name: mail
     hostname: mail
     command: ["/usr/local/bin/ocaml-service"]
+  notify:
+    <<: *svc
+    image: shop-notify:latest
+    container_name: notify
+    hostname: notify
+    command: ["/usr/local/bin/oxcaml-service"]

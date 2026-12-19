@@ -12,11 +12,19 @@
 
 ## Instrumentation
 
-OCaml isn't among the languages Antithesis instruments.
+Antithesis doesn't instrument OCaml, but OxCaml's `ocamlopt` can emit the coverage callbacks that clang's `-fsanitize-coverage=trace-pc-guard` emits, with `-gated-trace-pc-guard`, and libvoidstar collects them as it does a C program's. If the code builds with OxCaml, run `ocamlopt -help | grep gated-trace-pc-guard` in its switch. No release has it yet, 5.4.0-ox9 included. If the compiler lacks it, tell the user the OCaml code can't be instrumented, and instrument the rest. With it:
+
+- Add `-gated-trace-pc-guard` to the `ocamlopt_flags` of each dune stanza to instrument, as `(ocamlopt_flags (:standard -g -gated-trace-pc-guard))`.
+- Add a C stub to the executable, under `foreign_stubs`, that includes `antithesis_instrumentation.h` from the C++ SDK, at its latest tag (`references/workload/languages/cpp.md`), and opens the gate the probes test: `int64_t __sancov_should_track = 1;`. Nothing else sets the gate, and while it's 0 the probes report nothing.
+- Copy each binary to `/out`, and an unstripped copy to `/symbols` of its runtime image.
+
+**Check instrumentation:** the checks under "Instrumentation" in `references/workload/languages/cpp.md`, except that OxCaml emits `__sancov_guards` and `__sancov_gate`, and no `__sancov_pcs`. In a run, each binary is one module, named after its executable.
 
 ## Local coverage
 
-Use `bisect_ppx`. The coverage build is the same build with `bisect_ppx` added, so its preprocessing still runs `ppx_antithesis` to expand the SDK's assertions, and both ppxes must build against one ppxlib. `ppx_antithesis` needs ppxlib 0.36 or later, which changed the AST that ppxes rewrite, and no bisect_ppx release builds with it yet, so pin the commit of aantron/bisect_ppx#448 that does: `opam pin add -yn bisect_ppx https://github.com/patricoferris/bisect_ppx.git#7061d643ff492b0045796357ee6917ded21fb1f0`. Once a bisect_ppx release on opam supports ppxlib 0.36, install that instead.
+Use `bisect_ppx_ng`, the maintained fork of `bisect_ppx`, which doesn't build against the ppxlib 0.36 or later that `ppx_antithesis` needs: the coverage build runs both ppxes against one ppxlib. It needs OCaml 5.3 or later. Name it in the dune stanza as `(instrumentation (backend bisect_ppx_ng))`, build with `dune build --instrument-with bisect_ppx_ng`, and write the report with `bisect-ppx-report`.
+
+With OxCaml's `-gated-trace-pc-guard`, you can take coverage from the instrumented build instead, as OxCaml's own tests do: compile the C stub without `antithesis_instrumentation.h`, link with `-cc "clang -fsanitize=undefined"`, which brings compiler-rt's coverage runtime, run with `UBSAN_OPTIONS=coverage=1:coverage_dir=<dir>`, and read the result with `sancov -symbolize <binary> <dir>/*.sancov`.
 
 ## Hegel driver
 

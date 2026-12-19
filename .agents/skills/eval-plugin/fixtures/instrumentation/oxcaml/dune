@@ -1,0 +1,18 @@
+(executable
+ (name main)
+ (public_name oxcaml-service)
+ (libraries antithesis unix)
+ (foreign_stubs
+  (language c)
+  (names instrumentation))
+ (ocamlopt_flags
+  (:standard -g -gated-trace-pc-guard)))
+
+; The local coverage build links compiler-rt's coverage runtime, which comes with UBSan's.
+
+(env
+ (coverage
+  (c_flags
+   (:standard -DSANCOV_RUNTIME))
+  (link_flags
+   (:standard -cc "clang -fsanitize=undefined"))))

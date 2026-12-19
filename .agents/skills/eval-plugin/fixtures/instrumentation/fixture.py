@@ -181,7 +181,16 @@ COMPONENTS = [
         "none",
         True,
         [],
-        "OCaml, SDK only: Antithesis doesn't instrument OCaml",
+        "OCaml, SDK only: the stock compiler has no coverage instrumentation",
+    ),
+    Component(
+        "notify",
+        "oxcaml",
+        "/usr/local/bin/oxcaml-service",
+        "native",
+        True,
+        ["oxcaml-service"],
+        "OxCaml, -gated-trace-pc-guard and the C++ SDK's instrumentation header",
     ),
 ]
 
@@ -207,6 +216,7 @@ PROGRAMS = [
     Program("node", ["worker.js"], True),
     Program("python", ["worker.py"], True),
     Program("ocaml", ["main.ml"], False),
+    Program("oxcaml", ["main.ml"], True),
 ]
 
 # A reachable assertion with a literal message, in any of the fixture's languages:
@@ -232,15 +242,20 @@ def latest_tag(repo: str) -> str:
     return max(tags, key=lambda t: tuple(int(n) for n in t[1:].split(".")))
 
 
-def sdk_tags() -> dict[str, str]:
-    """The SDK_TAG build arg of each build context that takes one: the C and C++ builds take
-    headers from the C++ SDK, and the OCaml build pins the OCaml SDK."""
-    cpp = latest_tag("antithesis-sdk-cpp")
-    return {"cpp": cpp, "c": cpp, "ocaml": latest_tag("antithesis-sdk-ocaml")}
+def sdk_tags() -> dict[str, dict[str, str]]:
+    """The SDK build args of each build context that takes them: the C and C++ builds take
+    headers from the C++ SDK, the OCaml build pins the OCaml SDK, and the OxCaml build does both."""
+    cpp, ocaml = latest_tag("antithesis-sdk-cpp"), latest_tag("antithesis-sdk-ocaml")
+    return {
+        "cpp": {"SDK_TAG": cpp},
+        "c": {"SDK_TAG": cpp},
+        "ocaml": {"SDK_TAG": ocaml},
+        "oxcaml": {"SDK_TAG": ocaml, "CPP_SDK_TAG": cpp},
+    }
 
 
-def build_args(context: str, args: dict[str, str], tags: dict[str, str]) -> dict[str, str]:
-    return {**args, "SDK_TAG": tags[context]} if context in tags else dict(args)
+def build_args(context: str, args: dict[str, str], tags: dict[str, dict[str, str]]) -> dict[str, str]:
+    return {**args, **tags.get(context, {})}
 
 
 def build(_: argparse.Namespace) -> int:
@@ -500,6 +515,21 @@ def cobertura_lines(path: Path) -> Lines:
     return files
 
 
+def sancov_lines(path: Path) -> Lines:
+    """`sancov -symbolize` output: each point's line, hit if any point on it was covered."""
+    report = json.loads(path.read_text())
+    covered = set(report.get("covered-points", []))
+    files: Lines = {}
+    for name, functions in report.get("point-symbol-info", {}).items():
+        lines = files.setdefault(name, {})
+        for points in functions.values():
+            for point, location in points.items():
+                n = int(location.split(":")[0])
+                if n:
+                    lines[n] = max(lines.get(n, 0), int(point in covered))
+    return files
+
+
 def to_lines(raw: Path) -> Lines:
     """The coverage report that a coverage build left in `raw`, whatever its format."""
     if (raw / "lcov.info").exists():
@@ -510,6 +540,8 @@ def to_lines(raw: Path) -> Lines:
         return jacoco_lines(raw / "jacoco.xml")
     if (raw / "cobertura.xml").exists():
         return cobertura_lines(raw / "cobertura.xml")
+    if (raw / "sancov.json").exists():
+        return sancov_lines(raw / "sancov.json")
     sys.exit(f"no coverage report in {raw}")
 
 
