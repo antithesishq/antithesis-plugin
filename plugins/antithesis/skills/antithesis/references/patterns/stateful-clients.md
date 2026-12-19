@@ -104,11 +104,10 @@ client1:
   container_name: client1
   hostname: client1
   init: true
-  platform: linux/amd64
   build:
     context: ..
     dockerfile: client/Dockerfile
-  image: client:latest
+  image: client:antithesis
   environment:
     KV_URLS: http://kv1:8000,http://kv2:8000
 driver:

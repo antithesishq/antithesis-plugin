@@ -11,7 +11,7 @@
 
 ## Instrumentation
 
-Follow `snouty docs show /docs/reference/sdk/rust/instrumentation/`: add the latest `antithesis-instrumentation` crate, reference it once with `use antithesis_instrumentation as _;`, and pass the page's build flags as `--config` options of `cargo build` in the Antithesis Dockerfile, as the page's command-line option shows, with release debug info on. Copy the flags from the page, not from memory. They set the build target, so the binary lands under `target/<target>/release/`. Keep an unstripped copy of each binary in `/symbols` of its runtime image.
+Follow `snouty docs show /docs/reference/sdk/rust/instrumentation/`: add the latest `antithesis-instrumentation` crate, reference it once with `use antithesis_instrumentation as _;`, and pass the page's build flags as `--config` options of `cargo build` in the Antithesis Dockerfile, as the page's command-line option shows, with release debug info on. Copy the flags from the page, not from memory, but build for the image's platform, from `uname -m`, rather than the page's `x86_64-unknown-linux-gnu`, so a local run builds for the host, and a launch for x86-64 ("Launch" in `references/workload/orchestration/<orchestration>.md`). Pass the page's rustflags under `target.<target>.rustflags`, as below: Cargo joins that key with a project's own target rustflags, but ignores `build.rustflags` when a project sets any. The binary lands under `target/<target>/release/`. Keep an unstripped copy of each binary in `/symbols` of its runtime image.
 
 A build stage, on the "Rust build image" row in `references/workload/images.md`, that leaves the binary in `/out` and its symbols in `/symbols`:
 
@@ -19,12 +19,14 @@ A build stage, on the "Rust build image" row in `references/workload/images.md`,
 FROM <Rust build image> AS build
 WORKDIR /src
 COPY driver/ .
-RUN cargo build --release \
-      --config 'build.target = "x86_64-unknown-linux-gnu"' \
+RUN target=$(uname -m)-unknown-linux-gnu \
+ && flags='<the page's rustflags list>' \
+ && cargo build --release \
+      --config "build.target = \"$target\"" \
       --config 'profile.release.debug = true' \
-      --config '<the page's target.x86_64-unknown-linux-gnu.rustflags>' \
+      --config "target.$target.rustflags = $flags" \
  && mkdir -p /out /symbols \
- && cp target/x86_64-unknown-linux-gnu/release/driver /out/ \
+ && cp target/$target/release/driver /out/ \
  && cp /out/driver /symbols/
 ```
 

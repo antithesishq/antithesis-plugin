@@ -4,6 +4,23 @@
 
 `config/` holds `docker-compose.yaml` and the files it mounts. Every service needs an explicit `image:`. snouty rejects services without one.
 
+## Images
+
+Antithesis runs only `linux/amd64` images, and `snouty launch` pushes the images `docker-compose.yaml` names from the local image store, as they are. Keep those images for launches, and give local runs their own, so neither replaces the other's, and nothing else on the machine sees either:
+
+- **Build every image in `docker-compose.yaml`,** under a name of the workload's own, tagged `antithesis`, such as `kv-server:antithesis`. Never name a tag that anything else on the machine uses. Build an image you would otherwise pull from one line:
+
+  ```yaml
+  postgres:
+    build:
+      dockerfile_inline: FROM docker.io/library/postgres:17
+    image: kv-postgres:antithesis
+  ```
+
+- **Build `FROM` another of the workload's images through an additional context,** not its tag, so one build makes both for the same platform: `additional_contexts: {base: "service:kv-base"}` under the service's `build:`, and `FROM base` in its Dockerfile.
+- **Don't set `platform:`,** except `platform: linux/amd64` on a service whose base image has no build for the host. "Build and validate" sets the platform for launches.
+- **Tag local images `local`.** `docker-compose.coverage.yaml` ("Run locally") gives every service the same name tagged `local`, such as `kv-server:local`, so local runs build for the host.
+
 ## Every service
 
 Read `snouty docs show /docs/best_practices/docker_best_practices/`, and follow it for every service in `docker-compose.yaml`, the system's and the driver.
@@ -37,11 +54,10 @@ driver:
   container_name: driver
   hostname: driver
   init: true
-  platform: linux/amd64
   build:
     context: ..
     dockerfile: driver/Dockerfile
-  image: driver:latest
+  image: driver:antithesis
   environment:
     KV_URLS: http://kv1:8000,http://kv2:8000
 ```
@@ -65,11 +81,11 @@ A new volume takes the ownership of its mount point in the image. If a container
 
 ## Build and validate
 
-Run `docker compose build` in the config directory, then `snouty validate <config_dir>`, which also waits for setup complete.
+In the config directory, run `DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose build`, then `snouty validate <config_dir>`, which also waits for setup complete. On a host of another platform, validation runs the images under emulation.
 
 ## Run locally
 
-Add `docker-compose.coverage.yaml` beside `docker-compose.yaml`. It overrides each system service with its coverage Dockerfile, mounts a shared `coverage` volume, and sets the local-loop variables on the driver ("Run the workload" in `references/workload/local-loop.md`):
+Add `docker-compose.coverage.yaml` beside `docker-compose.yaml`. It gives every service its `local` tag ("Images"), overrides each system service with its coverage Dockerfile, mounts a shared `coverage` volume, and sets the local-loop variables on the driver ("Run the workload" in `references/workload/local-loop.md`):
 
 ```yaml
   driver:
@@ -101,7 +117,7 @@ With the same `COMPOSE_FILE`:
 
 ## Launch
 
-Use the `basic_test` launcher. `snouty launch` pushes every image the compose file names from the local image store, so build them first.
+Use the `basic_test` launcher.
 
 Keep `internal: true` out of `docker-compose.yaml`: it breaks the run in Antithesis. If a network there sets it, move the setting into `docker-compose.coverage.yaml` ("Run locally"), so local runs still check that the workload needs no internet.
 
