@@ -79,3 +79,15 @@ services:
     image: shop-alerts:latest
     container_name: alerts
     hostname: alerts
+  queue:
+    <<: *svc
+    image: shop-queue:latest
+    container_name: queue
+    hostname: queue
+    command: ["/usr/local/bin/c-service"]
+  mail:
+    <<: *svc
+    image: shop-mail:latest
+    container_name: mail
+    hostname: mail
+    command: ["/usr/local/bin/ocaml-service"]
