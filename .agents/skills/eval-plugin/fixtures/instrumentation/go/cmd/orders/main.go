@@ -7,7 +7,6 @@ import (
 )
 
 func main() {
-	work.Spin(4)
 	assert.Reachable("orders started", nil)
-	select {}
+	work.Run()
 }
