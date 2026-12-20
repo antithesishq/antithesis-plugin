@@ -12,7 +12,7 @@
 
 ## Instrumentation
 
-Antithesis doesn't instrument OCaml, but OxCaml's `ocamlopt` can emit the coverage callbacks that clang's `-fsanitize-coverage=trace-pc-guard` emits, with `-gated-trace-pc-guard`, and libvoidstar collects them as it does a C program's. If the code builds with OxCaml, run `ocamlopt -help | grep gated-trace-pc-guard` in its switch. If it prints nothing, tell the user the OCaml code can't be instrumented, and instrument the rest. Otherwise:
+Antithesis doesn't instrument OCaml, but OxCaml's `ocamlopt` can emit the coverage callbacks that clang's `-fsanitize-coverage=trace-pc-guard` emits, with `-gated-trace-pc-guard`, and libvoidstar collects them as it does a C program's. If the code builds with OxCaml, run `ocamlopt -help | grep gated-trace-pc-guard` in the build stage, so it checks the compiler that builds the code. If it prints nothing, tell the user the OCaml code can't be instrumented, and instrument the rest. Otherwise:
 
 - Add `-gated-trace-pc-guard` to the `ocamlopt_flags` of each dune stanza to instrument, as `(ocamlopt_flags (:standard -g -gated-trace-pc-guard))`.
 - Add a C stub to the executable, under `foreign_stubs`, that includes `antithesis_instrumentation.h` from the C++ SDK, at its latest tag (`references/workload/languages/cpp.md`), and opens the gate the probes test: `int64_t __sancov_should_track = 1;`. Nothing else sets the gate, and while it's 0 the probes report nothing.
