@@ -16,7 +16,6 @@ Antithesis doesn't instrument OCaml, but OxCaml's `ocamlopt` can emit the covera
 
 - Add `-gated-trace-pc-guard` to the `ocamlopt_flags` of each dune stanza to instrument, as `(ocamlopt_flags (:standard -g -gated-trace-pc-guard))`.
 - Add a C stub to the executable, under `foreign_stubs`, that includes `antithesis_instrumentation.h` from the C++ SDK, at its latest tag (`references/workload/languages/cpp.md`), and opens the gate the probes test: `int64_t __sancov_should_track = 1;`. Nothing else sets the gate, and while it's 0 the probes report nothing.
-- Have the stub call libvoidstar's `fuzz_flush`, looked up with `dlopen("/usr/lib/libvoidstar.so")` and `dlsym`, and call it from OCaml through an `external` once per workload step. libvoidstar sends coverage only on a flush or when its buffer fills, and the OCaml SDK never flushes it.
 - Copy each binary to `/out`, and an unstripped copy to `/symbols` of its runtime image.
 
 **Check instrumentation:** the checks under "Instrumentation" in `references/workload/languages/cpp.md`, except that OxCaml emits `__sancov_guards` and `__sancov_gate`, and no `__sancov_pcs`. In a run, each binary is one module, named after its executable.
