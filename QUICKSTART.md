@@ -11,7 +11,7 @@ Get answers to these questions from the user:
 
 - **Tenant.** `Do you have an Antithesis tenant, and what is it?` Get the name from the tenant's domain, the `foobar` in `foobar.antithesis.com`, not the name the tenant's pages show, which can differ. If they have no tenant, offer two paths: sign up at <https://antithesis.com/product/signup/teams/> and come back with the tenant, or go local-only, building and validating a workload on this machine and launching it once they have a tenant.
 - **System.** `What do you want to put under test?` Get a repository, a directory, or a description. Suggest the working directory if it holds a project.
-- **New.** `Are you new to Antithesis, or just getting started with it?` If so, you'll guide them: explain what Antithesis is doing at each step, and stop for their input along the way. Otherwise, set it up unattended.
+- **New.** `Are you new to Antithesis, or just getting started with it?` Ask it even if the user's request hints at an answer. It picks the prompt in "Put the system under test".
 
 ## Set up
 

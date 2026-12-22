@@ -35,8 +35,8 @@ Use the Antithesis brand: put the logo, `assets/logo.svg` in this skill's direct
 | Links, active (Sky)   | `#8A7FFE` | `#A79FFF` |
 | Passing               | `#1F7A4D` | `#5FD39A` |
 
-The summary puts anything waiting on the user first and most prominent. Then it shows what's happening now and next, the workflow's steps, the concept you last explained, the compute budget, the runs, what the latest run reached, and an overview of the findings with the most severe one in full, linking the findings page and the workload's explainer.
+The summary puts anything waiting on the user first and most prominent. Then it shows what's happening now and next, the workflow's steps, the concept you last explained, the compute budget, the runs, what the latest run reached, and an overview of the findings with the most severe one in full, linking the findings page and the workload's explainer. Until the explainer exists, it says in a few lines what the workload does and the choices you made building it.
 
 The findings page shows every finding, most severe SUT bug first, each with a one-sentence summary and its report, then the properties by status, with the passing ones collapsed.
 
-If your harness can publish pages, such as to an artifact service, publish both and keep each at the same URL across updates. Otherwise give the user the summary's local path.
+If your harness can publish pages, such as to an artifact service, publish both, and publish them again on every update, to the same URLs. Otherwise give the user the summary's local path.
