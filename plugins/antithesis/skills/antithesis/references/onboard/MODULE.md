@@ -21,7 +21,7 @@ Take a user new to Antithesis through onboarding their system to their first bug
 - **Check readiness.** Explain what Antithesis is. If the project has a session page, continue from the step it shows. If the project already has a workload, start at the first step it hasn't done.
 - **Checkpoint: budget.** Explain what workloads are in Antithesis and how they test the user's software. Explain compute hours against wall-clock time, and the minimum cost of a run. Propose a plan to reach every milestone, within the given budget: validation runs while building the workload, then longer bug finding tests. Ask the up-front questions from `SKILL.md` in the same message.
 - **Build the workload.** Follow `references/workload/MODULE.md` in full. Explain the driver, assertions, faults, runs and branching in the context of the first run.
-- **Checkpoint: guarantees.** Explain the workload with `references/workload/explain.md`. Explain guarantees and properties. Then ask:
+- **Checkpoint: guarantees.** Explain the workload with `references/workload/explain.md`, and open the checkpoint with a link to the explainer on its own line. Explain guarantees and properties. Then ask:
   - anything important that the workload doesn't do
   - which guarantees matter: suggest up to 10
   - what makes a bug severe for them, or whether you should judge it. Rank findings on the session page by the answer.
