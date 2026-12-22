@@ -6,7 +6,7 @@ Keep one for every task that builds a workload or launches or follows runs, and 
 
 ## Files
 
-Keep a summary and a findings page linked from it, in `antithesis/session/` in the project, beside the workload (`references/workload/layout.md`), and add that directory to the project's `.gitignore`. You can keep the pages' state in a file of your own design there, to rewrite the pages from and to recover the task's runs and budget after a compaction or in a new session. If the directory already exists, continue it: keep its runs, findings and history, and add to them.
+Keep a summary and a findings page linked from it, in `antithesis/session/` in the project, and add that directory to the project's `.gitignore`. You can keep the pages' state in a file of your own design there, to rewrite the pages from and to recover the task's runs and budget after a compaction or in a new session. If the directory already exists, continue it: keep its runs, findings and history, and add to them.
 
 ## Writing for the user
 
@@ -14,11 +14,13 @@ Every explanation to the user, on the page or in chat, follows these rules:
 
 - Explain a concept, finding, or result in one or two sentences of plain words. Explain concepts when the step that needs it starts.
 - Say it in the user's system: `Antithesis will crash a node in the middle of a transfer`, not `Antithesis injects faults`.
-- Don't list terms, explain ahead, or add caveats. Offer more only if the user asks.
+- Don't list terms or add caveats. Offer more only if the user asks.
+- Write compute hours with the wall-clock time they take, for example:`a 24-compute-hour (about 30 minutes) validation run`.
+- Link each run or debugging session you name to its page, `https://<tenant>.antithesis.com/run?run_id=<run_id>`.
 
 ## Write the pages
 
-Write each page as self-contained HTML that reads well in light and dark mode.
+Write each page as self-contained HTML that reads well in light and dark mode. At the top of every page the summary links that you write, such as the findings page, the workload explainer and local bug reports, link back to the summary.
 
 The summary shows the present, not a log: on each update, replace what's out of date rather than add to it, and keep it to about a screen. Move older runs and resolved findings to the findings page, and collapse what's settled there, so open work stays on top.
 
