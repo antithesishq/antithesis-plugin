@@ -1,24 +1,31 @@
 // Package work is shared by both Go programs, so it loads as one module in two containers.
 package work
 
-import "time"
+import (
+	"os"
+	"strconv"
+	"time"
 
-// Spin runs a little branching work forever on n goroutines.
-func Spin(n int) {
-	for i := 0; i < n; i++ {
-		go func(x int) {
-			for {
-				switch x % 3 {
-				case 0:
-					x += 7
-				case 1:
-					x *= 3
-				default:
-					x--
-				}
-				x %= 100003
-				time.Sleep(50 * time.Millisecond)
-			}
-		}(i)
+	"github.com/antithesishq/antithesis-sdk-go/assert"
+)
+
+// Run takes one branch per step, in turn, every 50 ms. It runs forever, or for
+// $ITERATIONS steps when that's set.
+func Run() {
+	n, _ := strconv.Atoi(os.Getenv("ITERATIONS"))
+	for i := 0; n == 0 || i < n; i++ {
+		step(i)
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func step(i int) {
+	switch i % 3 {
+	case 0:
+		assert.Reachable("work branch 0", nil)
+	case 1:
+		assert.Reachable("work branch 1", nil)
+	default:
+		assert.Reachable("work branch 2", nil)
 	}
 }

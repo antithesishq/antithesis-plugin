@@ -9,8 +9,7 @@ import (
 )
 
 func main() {
-	work.Spin(2)
 	lifecycle.SetupComplete(map[string]any{"component": "driver"})
 	assert.Reachable("driver started", nil)
-	select {}
+	work.Run()
 }
