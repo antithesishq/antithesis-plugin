@@ -18,7 +18,6 @@ Ask only these questions with your harness's tool for asking the user questions 
 - **Install snouty.** If `snouty --version` fails, install it with `Install snouty` in <https://github.com/antithesishq/snouty#install-snouty>. Check that Docker or Podman with Compose, and `jq`, are installed too.
 - **Sign in.** Skip this step when local-only. Ask the user to run `snouty login --tenant <tenant>` in their own terminal: it reads the credential only at an interactive terminal, and stores it securely. Then run `snouty doctor`, and fix what it reports before going on.
 - **Install the plugin.** Run the commands for your harness from `Install` in <https://github.com/antithesishq/antithesis-plugin#install>. If the `antithesis` skill doesn't load in this session, ask the user to restart the agent, and give them the prompt from "Put the system under test" to start it with.
-- **Allow the commands.** The work ahead runs for hours, and stalls if a command waits for the user's approval. If your harness keeps a permission allowlist, propose adding `snouty`, `docker` (or `podman`) and `jq` to it, and add them only once the user approves.
 
 ## Put the system under test
 
