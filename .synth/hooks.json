@@ -1,0 +1,3 @@
+{
+	"onYield": [{ "name": "fix and check", "command": ".claude/hooks/fix_and_check.py", "timeout": 300 }]
+}
