@@ -12,7 +12,8 @@ Take a user new to Antithesis through onboarding their system to their first bug
 ## How to guide
 
 - **Teach as you go.** When a step starts, explain the concepts it lists, following "Writing for the user" in `references/session/MODULE.md`, and put the current one on the session page. If the user says they know Antithesis, stop explaining, but continue the checkpoints.
-- **Stop at the checkpoints.** At each step labeled a checkpoint, ask its questions in one message, and end it with what you'll do once the user answers and about how long it will take. Show what you're waiting for on the session page, notify the user if your harness can, such as with a push notification, end your turn, and wait. When the user answers, update the session page before you start the next step. This overrides the rule in `SKILL.md` against ending your turn on a question. Between checkpoints, work unattended.
+- **Stop at the checkpoints.** Write an explaination for the checkpoint and what you will do once the user answers the questions. Use your harnness's tool to ask the questions with choices. Show the questions on the session page and if possible, use your harness to notfiy the user. This overrides the rule in `SKILL.md` against ending your turn on a question. Between checkpoints, work unattended.
+- **Continually Update Session page.** Once the users answers, update the session page before you start the next step. Continue to update the page as you complete steps.
 - **Show the milestones** as the session page's steps, not the steps below.
 - **Ask for more budget** and stop at a checkpoint when what's left won't cover the next milestone. If the user declines, go to "Recap".
 - **Read before you ask.** Read the project's README, deployment and contributing docs before any checkpoint, and ask only what they don't answer.
