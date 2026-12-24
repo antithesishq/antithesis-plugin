@@ -8,4 +8,5 @@ Follow the run with `snouty runs stream` in the background, as "Read the propert
   - Tell the user about each property that failed since the last check.
   - Triage each of them in its own subagent, following "Investigate a failing property" in `references/triage/MODULE.md`.
   - Report each failure as its triage finishes. See "Report" in `references/triage/MODULE.md`.
+  - If the task keeps a session page, update it (`references/session/MODULE.md`).
 - Repeat from "Wait in the background" until the wait prints a final status: `completed`, `cancelled` or `incomplete`. Then continue with `references/triage/summary.md`, and for an `incomplete` run also follow "Diagnose an incomplete run" in `references/triage/MODULE.md`.

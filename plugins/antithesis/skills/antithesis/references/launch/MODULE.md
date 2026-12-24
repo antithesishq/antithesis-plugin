@@ -9,7 +9,7 @@ Input: a workload to run in Antithesis, and optionally the launcher, compute bud
 - **Build and validate it,** following "Build and validate" in `references/workload/orchestration/<orchestration>.md`. Continue only once it passes.
 - **Pick the launcher** from "Launch" in `references/workload/orchestration/<orchestration>.md`, unless the user names another, and do what it says before a launch.
 - **Pick the flags.** Use the flags from context, such as the workload's harness. Pick the faults with `--fault-tolerance`, and keep containers out of them with `--fault-exclusions` ("Excluding containers" in `references/antithesis/faults.md`), rather than with `--param`. Always pass `--max-compute-hours`, rather than relying on the server's default. For the faults, compute budget and tier, see `--fault-tolerance`, `--fault-exclusions`, `--max-compute-hours` and `--performance-tier` in `snouty launch --help`. Add `--param attrs.plugin_version=<version>` with the plugin version from `SKILL.md`.
-- **Launch it** with `snouty launch` and report the run ID from its output to the user.
+- **Launch it** with `snouty launch` and report the run ID from its output to the user. If the task keeps a session page, add the run to it (`references/session/MODULE.md`).
 
 ## Compute budget
 

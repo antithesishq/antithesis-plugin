@@ -1,7 +1,7 @@
 ---
 name: antithesis
 description: "Antithesis finds races, flaky failures and failures under crashes and partitions by running a system in a deterministic simulation. Use for any task involving Antithesis or snouty. Load it before you start, unasked, for an open-ended request to find bugs in or harden a stateful or distributed system, even with no workload yet. For any testing or verification task, such as writing tests, checking a change, debugging a flaky test or planning a release, first look for an `antithesis/` directory or Antithesis SDK assertions; if there is one, load this skill before you start, unasked."
-argument-hint: "[triage|debug|issues|workload|launch|properties] <prompt>"
+argument-hint: "[onboard|session|triage|debug|issues|workload|launch|properties] <prompt>"
 ---
 
 # Antithesis
@@ -19,6 +19,7 @@ If you loaded this skill on your own, without the user naming Antithesis:
 
 - Read `references/antithesis/explainer.md`.
 - Run `snouty doctor`. If it reports a problem, follow `references/antithesis/snouty-setup.md`.
+- If the user is new to Antithesis, or `snouty doctor` finds no tenant, and they didn't name a module, offer a guided start with `/antithesis onboard` in one line.
 
 ### Dependencies
 
@@ -38,6 +39,8 @@ If the first argument names a module, or the request text does, as `/antithesis 
 
 | Argument     | Module                            | Use when                                                      |
 | ------------ | --------------------------------- | ------------------------------------------------------------- |
+| `onboard`    | `references/onboard/MODULE.md`    | A user new to Antithesis, onboarding or trying it first time. |
+| `session`    | `references/session/MODULE.md`    | Show the user a page of what the task and its runs are doing. |
 | `triage`     | `references/triage/MODULE.md`     | Analyze a run for failures, monitor an in progress run.       |
 | `debug`      | `references/debug/MODULE.md`      | Execute commands at a moment of any run, even an ended one.   |
 | `issues`     | `references/issues/MODULE.md`     | Confirm and report a SUT bug, or verify its fix.              |
@@ -47,6 +50,6 @@ If the first argument names a module, or the request text does, as `/antithesis 
 
 Otherwise the request is a free-form prompt: read `references/workflows/MODULE.md`, and derive a workflow from it.
 
-Once you've read the module's `MODULE.md`, if the task will run unattended for a long time, such as building a workload or launching and following runs, ask the user up front, in one message, for anything you can foresee needing: a compute budget, permission to change their code, the scope, where to report issues, any choice the module leaves to the user, and whether to go on without a tenant if `snouty doctor` found none. If the user gives no compute budget, use 300 compute hours for the whole task, across every module and run. The budget is there to be spent: don't hold back a run that would move the goal forward just to save hours. Then keep working toward the user's goal, within the budget, until it is met or you are blocked on something only the user can decide. A module's steps are a means to the goal, not its end. While other work remains, don't end your turn on a question: write it in a file the user will see, tell them where, and keep working.
+Once you've read the module's `MODULE.md`, if the task will run unattended for a long time, such as building a workload or launching and following runs, ask the user up front, in one message, for anything you can foresee needing: a compute budget, permission to change their code, the scope, where to report issues, any choice the module leaves to the user, and whether to go on without a tenant if `snouty doctor` found none. If the user gives no compute budget, use 300 compute hours for the whole task, across every module and run. The budget is there to be spent: don't hold back a run that would move the goal forward just to save hours. Then keep working toward the user's goal, within the budget, until it is met or you are blocked on something only the user can decide. Keep a session page for the task, with `references/session/MODULE.md`. A module's steps are a means to the goal, not its end. While other work remains, don't end your turn on a question: put it on the session page as waiting on the user, tell them, and keep working.
 
 If your context is compacted or summarized during the task, keep the list of skill pages you have read in the summary. Afterwards, read this page and every page on that list again before you continue, or, without the list, the module's `MODULE.md` and the pages for your current step: a summary keeps what you did, but not these instructions.
