@@ -35,7 +35,7 @@ def references(text: str) -> Iterator[tuple[int, str]]:
 # A section reference names a heading, or the bold label that opens a list item, in double
 # quotes, starting with a capital letter: "Starting up", or "Wait until every node is up".
 # It points at the page given right after it, as in `"Types" in \`references/properties/assertions.md\``,
-# at another skill's SKILL.md, as in `"Write the title and body" in the \`open-pr\` skill`, or,
+# at another skill's SKILL.md, as in `"Write the notes" in the \`release\` skill`, or,
 # with neither, at the page it's on. A step number, as in "step 2", is never a reference.
 # Quote any other literal text that starts with a capital letter in backticks, not double quotes.
 # A page path with a placeholder, such as `references/workload/languages/<language>.md`, points at
