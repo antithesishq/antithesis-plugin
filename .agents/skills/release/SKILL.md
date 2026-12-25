@@ -74,31 +74,31 @@ gh pr create --title "Release antithesis plugin X.Y.Z" --body "<body>"
 
 If `git status` shows any other change, stop: the release commit holds only the notes and the version.
 
-In the body, say which version this releases and which release the notes start from. If you picked the version yourself, say why. Say that merging doesn't create the release: you tag the merge commit once it lands.
+In the body, say which version this releases and which release the notes start from. If you picked the version yourself, say why. Say that merging it ships the version to every user, and starts the workflows that tag and release it.
 
 Don't merge the PR yourself. Give the user the PR's URL.
 
 ## Watch the PR until it merges
 
-Invoke the `watch-pr` skill with the PR's number. It runs the watcher, and says how to read each event, whose comments to act on, and how to reply. The user asks for changes in comments, and review bots comment too.
-
-For a release PR, also:
+Follow the PR as "Pull requests" in `AGENTS.md` says. For a release PR, also:
 
 - A fix that isn't the notes or the version, like a lint rule or a script, can go in the release PR. Say why in the PR body.
 - If someone who can write to the repository asks to abort the release, close the PR and stop.
-- When the watcher prints `merged`, go on to "Watch the tag and the release". When it prints `closed without merge`, stop.
+- When the PR merges, go on to "Watch the tag and the release". When it closes without a merge, stop.
 
 ## Watch the tag and the release
 
-Get the commit that the PR's merge put on the default branch, `gh pr view N --json mergeCommit --jq .mergeCommit.oid`. Tag release tags that commit, never the branch's head: another PR can land right after this one, and it must not be released. Before it tags, it runs `scripts/verify-release.py vX.Y.Z <merge commit> origin/main`, which reads the files at the commit, and checks that it is on the default branch, that every manifest has the version, that `CHANGELOG.md` has its notes, and that the tag isn't taken or released.
+The merge starts two workflows. Following the PR doesn't cover them, so watch each until it finishes:
 
-Find each run with `gh run list --workflow <file> --commit <commit> --json databaseId,headBranch,status`. Tag release runs on the PR's merge, so GitHub records it under the PR's head commit, `gh pr view N --json headRefOid --jq .headRefOid`. Release runs on the tag, so it's under the merge commit, with the tag as its `headBranch`. Each can take a few seconds to appear.
+- **Tag release** tags the PR's merge commit, never the branch's head, since another PR can land right after this one. Find its run under the PR's head commit: `gh pr view N --json headRefOid --jq .headRefOid`.
+- **Release** runs on the tag. Find its run under the merge commit, with the tag as its `headBranch`: `gh pr view N --json mergeCommit --jq .mergeCommit.oid`.
 
-Watch a run with `gh api`, not `gh run watch` or `gh run view`. They fetch jobs from GitHub's absolute `jobs_url`, which bypasses a proxy set as gh's host. Every 30 seconds or so, check:
+Find each run with `gh run list --workflow <file> --commit <commit> --json databaseId,headBranch,status`. It can take a few seconds to appear. Read runs with `gh api`, not `gh run watch` or `gh run view`, which bypass a proxy set as gh's host:
 
-- the run: `gh api repos/{owner}/{repo}/actions/runs/<id> --jq '.status, .conclusion'`, until `status` is `completed`
+- the run, until `status` is `completed`: `gh api repos/{owner}/{repo}/actions/runs/<id> --jq '.status, .conclusion'`
 - its jobs: `gh api 'repos/{owner}/{repo}/actions/runs/<id>/jobs?per_page=100' --jq '.jobs[] | [.id, .name, .status, .conclusion] | @tsv'`
+- a failed job's log: `gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<job id>/logs | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | tail -100`
 
 When Release passes, check that `targetCommitish` from `gh release view vX.Y.Z --json url,targetCommitish,isPrerelease` is the merge commit, and that it's a pre-release exactly when the version is a candidate. Give the user the release's URL.
 
-If a run's conclusion isn't `success`, read each failed job's log with `gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<job id>/logs | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | tail -100` (gh refuses to print the log's color codes without the flag, and `sed` strips them), and tell the user what failed. A check that failed for a transient reason, like a link that was briefly down, can be rerun with `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`. Then watch the run again. When Tag release failed, don't tag the commit yourself unless the user asks. Never move or delete a pushed tag without asking the user.
+If a run fails, tell the user what failed. Rerun a transient failure, like a link that was briefly down, with `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`, and watch the run again. When Tag release failed, don't tag the commit yourself unless the user asks. Never move or delete a pushed tag without asking the user.
