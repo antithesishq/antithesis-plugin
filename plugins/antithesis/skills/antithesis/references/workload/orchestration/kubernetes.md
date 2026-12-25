@@ -66,7 +66,11 @@ Share a volume between pods with one `PersistentVolumeClaim` on `local-path`, `R
 
 ## Build and validate
 
-Build each image with `docker build --platform linux/amd64` under its full name, since Antithesis runs only x86-64. On another host, such as an ARM Mac, the local cluster needs x86-64 emulation to run them: if their pods fail to start with an exec format error or a platform mismatch, ask the user for an x86-64 machine to run the loop on. Then run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod: that's by design ("The driver"). Then deploy locally ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, through an overlay that only remaps the storage class on a cluster other than k3d, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
+- **Write the build file.** Build your images with Docker Compose, from a build-only file outside `config/`, such as `images/docker-compose.yaml`: one service per image, with its `build:` and `image: <registry>/<name>:${TAG}${LOCAL:-}`. Build an image `FROM` another of yours through `additional_contexts: {base: "service:<other>"}` under its `build:`, and `FROM base`, so both come from the same build, for the same platform.
+- **Build for the host.** `TAG=<tag> LOCAL=-local docker compose -f images/docker-compose.yaml build`, so a local build never replaces an image a launch pushes ("Launch").
+- **Map the local tags.** In every overlay you deploy locally, map each image to `<tag>-local`, with `newTag` in its `images:`, and have the step that writes each build's tag into the manifests write it there too. `images:` rewrites only containers' `image` fields, so patch every other field that names one of your images in the overlay too: a custom resource's, or an operator's env var, such as `RELATED_IMAGE_*`, argument or ConfigMap.
+- **Validate.** Run `snouty validate <config_dir>`. For Kubernetes it only checks the manifests, without running them: fix every finding it denies. It warns that the driver is a bare Pod: that's by design ("The driver").
+- **Deploy locally** ("Run locally") until setup complete arrives, which is the check `snouty validate` gives a Compose workload. A workload without the coverage overlay, such as one you only launch, has no `sdk.jsonl` to read: in the loop, deploy `config/manifests/` in place of the overlay, through an overlay that only maps the local tags, and remaps the storage class on a cluster other than k3d, and stop once `kapp deploy` reports every resource ready, the signal Antithesis itself falls back to.
 
 ## Run locally
 
@@ -108,6 +112,15 @@ With the same `--context` and `-n`:
 
 ## Launch
 
-Use the `basic_k8s_test` launcher. `snouty launch` builds and pushes only the config image, so push each image you built first, with `docker push <registry>/<name>:<tag>`. If Docker isn't logged in to that registry yet, and it's `registry.<tenant>.antithesis.com`, set up the credential helper (`snouty docker-credential --help`); for another registry, ask the user for its credentials.
+Use the `basic_k8s_test` launcher. `snouty launch` builds and pushes only the config image, so first build your images for `linux/amd64`, the only platform Antithesis runs, under the manifests' tags, and push them:
+
+```bash
+TAG=<tag> LOCAL= DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose -f images/docker-compose.yaml build &&
+  TAG=<tag> LOCAL= docker compose -f images/docker-compose.yaml push
+```
+
+`LOCAL=` keeps a `LOCAL` left in the shell or a `.env` file from tagging the launch's images `-local`.
+
+ If Docker isn't logged in to that registry yet, and it's `registry.<tenant>.antithesis.com`, set up the credential helper (`snouty docker-credential --help`); for another registry, ask the user for its credentials.
 
 Before launching, check that `--fault-exclusions` matches exactly the pods you mean to exclude. On the local cluster, `kubectl --context <context> -n <namespace> get pods -o name | sed 's#^pod/##' | grep -E '^driver$'` lists the pod names the regex matches.
