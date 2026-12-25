@@ -40,3 +40,8 @@ Keep what the prompt adds, such as the behaviors to focus on, where to report, o
 - Triage it live, with `references/triage/MODULE.md` in `monitor` mode, to verify which findings are real.
 - Root-cause the likely bugs, in the triage module's `root-cause` mode.
 - Summarize the run once it ends, with the triage module's `summary` mode, which reports each SUT bug with `references/issues/report.md`.
+
+### Run a system continuously
+
+- Set up or heal its workload first, as in "Set up a system" or "Heal a workload".
+- Set up the pull request gate, the integration branch schedule and the triage agent, with `references/ci/MODULE.md`.

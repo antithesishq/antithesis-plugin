@@ -1,7 +1,7 @@
 ---
 name: antithesis
 description: "Antithesis finds races, flaky failures and failures under crashes and partitions by running a system in a deterministic simulation. Use for any task involving Antithesis or snouty. Load it before you start, unasked, for an open-ended request to find bugs in or harden a stateful or distributed system, even with no workload yet. For any testing or verification task, such as writing tests, checking a change, debugging a flaky test or planning a release, first look for an `antithesis/` directory or Antithesis SDK assertions; if there is one, load this skill before you start, unasked."
-argument-hint: "[triage|debug|issues|workload|launch|properties] <prompt>"
+argument-hint: "[triage|debug|issues|workload|launch|properties|ci] <prompt>"
 ---
 
 # Antithesis
@@ -44,6 +44,7 @@ If the first argument names a module, or the request text does, as `/antithesis 
 | `workload`   | `references/workload/MODULE.md`   | Building or iterating on a workload.                          |
 | `launch`     | `references/launch/MODULE.md`     | Launching a new run of a workload with `snouty launch`.       |
 | `properties` | `references/properties/MODULE.md` | Importing the SUT's guarantees or defining a new one.         |
+| `ci`         | `references/ci/MODULE.md`         | Running Antithesis in CI, on pull requests and a schedule.    |
 
 Otherwise the request is a free-form prompt: read `references/workflows/MODULE.md`, and derive a workflow from it.
 
